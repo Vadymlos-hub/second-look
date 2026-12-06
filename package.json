@@ -1,0 +1,13 @@
+{
+  "name": "second-look",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Second Look: a Figma plugin for the AI design-audit pipeline, and its local bridge",
+  "scripts": {
+    "start": "node bridge/server.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "ws": "8.18.0"
+  }
+}

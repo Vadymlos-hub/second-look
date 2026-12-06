@@ -1,0 +1,31 @@
+{
+  "PRODUCT": "ExampleProduct",
+  "FILE_KEY": "SecondLookExampleFileKey0",
+  "KIT_PAGE_ID": "90001:1",
+  "KIT_FRAME_ID": "90002:1",
+  "VISUAL_PAGE_ID": "90003:1",
+  "SEMANTIC_COLLECTION": "Mapped",
+  "COLOR_TOKENS": "variables",
+  "FIGMA_MCP": "mcp__plugin_figma_figma__",
+  "BOARD_URL": "https://claude.ai/artifact/second-look-example-board",
+  "language": "en",
+  "board": "plugin",
+  "verifier": "claude",
+  "source_of_truth": "figma",
+  "tokens_file": "",
+  "storybook_url": "",
+  "plan": "pro",
+  "parallel_audits": true,
+  "max_screens_per_run": null,
+  "models": {
+    "ux_auditor": null,
+    "ui_auditor": null,
+    "passports": null,
+    "executor_simple": null,
+    "executor_complex": null,
+    "verifier": null
+  },
+  "screens": {},
+  "library_file_key": "",
+  "library_name": ""
+}

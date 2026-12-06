@@ -1,0 +1,1297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --ink:#18181B; --sub:#52525B; --muted:#71717A; --line:#EDEDEF; --line2:#E4E4E7; --field:#D4D4D8;
+    --soft:#F4F4F5; --softer:#FAFAFA; --bg:#FFFFFF; --ok:#15803D; --err:#B91C1C; --err-soft:#FEF2F2;
+    --s4:#DC2626; --s3:#EA580C; --s2:#2563EB; --s1:#A1A1AA; --idea:#6D28D9; --idea-soft:#F5F3FF; --idea-line:#DDD6FE;
+  }
+  * { box-sizing:border-box; }
+  html, body { height:100%; margin:0; }
+  body { font:12px/1.45 Inter, "Segoe UI", system-ui, -apple-system, sans-serif; color:var(--ink); background:var(--bg); }
+  button { font:inherit; color:inherit; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid var(--ink); outline-offset:1px; }
+  #app { position:fixed; inset:0; display:flex; flex-direction:column; overflow:hidden; }
+  body { overflow:hidden; }
+  [hidden] { display:none !important; }
+
+  /* header: section tabs, or the finding's navigation */
+  .tabs { height:44px; flex:none; display:flex; align-items:stretch; gap:18px; padding:0 8px 0 16px; border-bottom:1px solid var(--line); }
+  .tab { border:0; padding:0; background:none; font-size:13px; color:var(--muted); cursor:pointer; }
+  .tab[aria-current="page"] { color:var(--ink); font-weight:600; box-shadow:inset 0 -2px var(--ink); }
+  .tab:disabled { cursor:default; }
+  .tab { white-space:nowrap; flex:none; }
+  .tab small { font-size:11px; margin-left:4px; padding:1px 6px; border-radius:999px; background:var(--soft); color:var(--sub); font-weight:600; }
+  .spacer { flex-grow:1; }
+  .icon-btn { align-self:center; width:32px; height:32px; border:0; border-radius:6px; background:none; color:var(--sub); display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .icon-btn:hover { background:var(--soft); color:var(--ink); }
+  .icon-btn[aria-pressed="true"] { background:var(--soft); color:var(--ink); }
+  .icon-btn svg { width:16px; height:16px; }
+  .fnav { height:44px; flex:none; display:flex; align-items:center; gap:4px; padding:0 8px 0 6px; border-bottom:1px solid var(--line); }
+  .back-link { height:32px; padding:0 8px 0 4px; border:0; border-radius:6px; background:none; font-size:13px; display:flex; align-items:center; gap:4px; cursor:pointer; }
+  .back-link:hover { background:var(--soft); }
+  .back-link svg { width:16px; height:16px; }
+
+  .returnbar { flex:none; height:40px; padding:0 8px 0 16px; background:var(--soft); display:flex; align-items:center; gap:8px; border-bottom:1px solid var(--line); color:var(--sub); }
+  .returnbar svg { width:14px; height:14px; flex:none; }
+  .returnbar span { flex-grow:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+  .view { flex-grow:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; scrollbar-width:thin; }
+  .sec { flex:none; padding:14px 16px; display:flex; flex-direction:column; gap:6px; border-bottom:1px solid var(--line); }
+  .sec:last-child { border-bottom:0; }
+  .muted { color:var(--muted); }
+  .sub { color:var(--sub); }
+  h1 { margin:0; font-size:15px; font-weight:600; line-height:1.35; }
+  .label { color:var(--muted); }
+  p { margin:0; }
+  .row { display:flex; align-items:center; gap:8px; }
+  .between { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .dot { width:6px; height:6px; flex:none; border-radius:50%; background:var(--s1); }
+  .dot.s4 { background:var(--s4); } .dot.s3 { background:var(--s3); } .dot.s2 { background:var(--s2); } .dot.s1 { background:var(--s1); }
+  .dot.ring { background:none; border:1.5px solid var(--idea); }
+  .group.ideas { background:var(--idea-soft); color:var(--idea); border-color:var(--idea-line); }
+  .group.ideas svg { color:var(--idea); }
+  .group.ideas span { color:var(--idea); opacity:.8; }
+  .idea-tag { display:inline-flex; align-items:center; gap:4px; padding:1px 7px; border-radius:999px; background:var(--idea-soft); color:var(--idea); font-weight:600; font-size:11px; }
+  .idea-tag svg { width:12px; height:12px; }
+  .idea-note { display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border-radius:8px; background:var(--idea-soft); border:1px solid var(--idea-line); color:var(--idea); }
+  .idea-note svg { width:18px; height:18px; flex:none; margin-top:1px; }
+  .idea-note b { display:block; margin-bottom:2px; }
+  .idea-note span { color:#5B21B6; }
+  .bar { height:4px; border-radius:2px; background:var(--line2); overflow:hidden; }
+  .bar i { display:block; height:100%; border-radius:2px; background:var(--ink); transition:width .3s; }
+  .btn2 { height:28px; padding:0 10px; border:1px solid var(--field); border-radius:6px; background:var(--bg); font-weight:500; cursor:pointer; white-space:nowrap; }
+  .btn2:hover:not(:disabled) { background:var(--softer); }
+  .btn2:disabled { color:var(--muted); cursor:default; }
+
+  /* run: the steps */
+  .steps { list-style:none; margin:0; padding:16px 16px 4px; display:flex; flex-direction:column; }
+  .step { display:flex; gap:12px; }
+  .rail { width:20px; flex:none; display:flex; flex-direction:column; align-items:center; }
+  .mark { width:20px; height:20px; flex:none; border-radius:50%; display:flex; align-items:center; justify-content:center; box-sizing:border-box; }
+  .mark.done { background:var(--ink); }
+  .mark.done svg { width:11px; height:11px; }
+  .mark.current { border:2px solid var(--ink); }
+  .mark.current::after { content:""; width:8px; height:8px; border-radius:50%; background:var(--ink); }
+  .mark.todo { border:1.5px solid var(--field); }
+  .mark.blocked { border:2px solid var(--err); color:var(--err); font-weight:700; font-size:12px; }
+  .mark.work svg { width:20px; height:20px; animation:spin .9s linear infinite; }
+  .line { width:2px; flex-grow:1; min-height:10px; background:var(--line2); }
+  .line.done { background:var(--ink); }
+  .step-body { flex-grow:1; min-width:0; padding:1px 0 12px; display:flex; flex-direction:column; gap:2px; }
+  .step.todo .step-body { flex-direction:row; justify-content:space-between; color:var(--muted); padding-bottom:10px; }
+  .step-title { font-weight:500; }
+  .step.now .step-title { font-size:13px; font-weight:600; }
+  .chip { font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px; background:var(--ink); color:#FFFFFF; white-space:nowrap; }
+  .chip.live { background:none; color:var(--ink); padding:0; display:flex; align-items:center; gap:6px; }
+  .chip.live::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--ink); animation:pulse 1.4s ease-in-out infinite; }
+  .chip.stop { background:var(--err-soft); color:var(--err); }
+  .box { margin-top:6px; padding:10px 12px; border-radius:8px; background:var(--soft); display:flex; flex-direction:column; gap:8px; line-height:1.45; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  @keyframes pulse { 50% { opacity:.35; } }
+  @media (prefers-reduced-motion: reduce) { .mark.work svg, .chip.live::before { animation:none; } .bar i { transition:none; } }
+
+  /* triage list */
+  .filters { flex:none; padding:12px 16px; display:flex; flex-direction:column; gap:10px; border-bottom:1px solid var(--line); }
+  .select { height:32px; min-width:150px; padding:0 30px 0 10px; border:1px solid var(--field); border-radius:6px; background-color:var(--bg); font:inherit; font-weight:500; color:var(--ink); appearance:none; cursor:pointer;
+            background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2318181B' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+            background-repeat:no-repeat; background-position:right 9px center; }
+  .select:hover { border-color:var(--sub); }
+  .switch { display:flex; align-items:center; gap:8px; border:0; background:none; padding:0; color:var(--sub); cursor:pointer; }
+  .switch i { width:28px; height:16px; border-radius:999px; border:1.5px solid var(--muted); position:relative; flex:none; }
+  .switch i::after { content:""; position:absolute; top:2px; left:2px; width:9px; height:9px; border-radius:50%; background:var(--muted); transition:left .15s; }
+  .switch[aria-checked="true"] i { background:var(--ink); border-color:var(--ink); }
+  .switch[aria-checked="true"] i::after { left:13px; background:#FFFFFF; }
+  .switch:disabled { color:var(--muted); cursor:default; }
+  .switch:disabled i { border-color:var(--field); }
+  .switch:disabled i::after { background:var(--field); }
+  .group { position:sticky; top:0; z-index:1; padding:10px 16px 8px; background:var(--softer); border-bottom:1px solid var(--line); border-top:1px solid var(--line);
+           display:flex; align-items:center; gap:8px; font-weight:600; color:var(--ink); }
+  .group svg { width:14px; height:14px; flex:none; color:var(--sub); }
+  .group span { color:var(--muted); font-weight:500; }
+  .tag { font-size:10px; font-weight:600; letter-spacing:.02em; padding:1px 5px; border-radius:4px; border:1px solid var(--field); color:var(--sub); }
+  .tag.idea { border-style:dashed; }
+  .item { width:100%; flex:none; min-height:52px; padding:8px 16px; border:0; background:none; text-align:left; display:flex; align-items:center; gap:10px; cursor:pointer; }
+  .item:hover { background:var(--softer); }
+  .item[aria-current="true"] { background:var(--soft); }
+  .item .txt { flex-grow:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+  .item .t { font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .item svg { width:14px; height:14px; flex:none; color:var(--sub); }
+  .dec-fix { color:var(--ok); font-weight:500; white-space:nowrap; }
+  .dec-other { color:var(--muted); white-space:nowrap; }
+  .dec-decline { color:var(--err); font-weight:500; white-space:nowrap; }
+  .dec-defer { color:#B45309; font-weight:500; white-space:nowrap; }
+  .btn-show { height:32px; padding:0 12px; border:1px solid var(--ink); border-radius:6px; background:var(--bg); font-weight:600; display:flex; align-items:center; gap:6px; cursor:pointer; white-space:nowrap; }
+  .btn-show:hover:not(:disabled) { background:var(--soft); }
+  .btn-show:disabled { border-color:var(--field); color:var(--muted); cursor:default; }
+  .btn-show svg { width:14px; height:14px; }
+  .hist-h { display:flex; align-items:center; gap:8px; font-size:14px; font-weight:600; margin-bottom:4px; }
+  .hist-h svg { width:16px; height:16px; color:var(--sub); }
+  .chip.wait { background:#FEF3C7; color:#92400E; }
+  .eta { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .empty { margin:16px; flex-grow:1; border-radius:10px; background:var(--softer); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:24px; text-align:center; }
+  .empty svg { width:40px; height:40px; color:var(--sub); }
+  .empty h1 { font-size:14px; }
+  .empty p { color:var(--sub); max-width:270px; }
+
+  /* finding: the decision */
+  .choices { display:flex; flex-direction:column; gap:6px; }
+  .choice { border:1px solid var(--line2); border-radius:10px; background:var(--bg); }
+  .choice.on { border:1.5px solid var(--ink); }
+  .choice > button { width:100%; min-height:40px; padding:0 12px; border:0; background:none; text-align:left; display:flex; align-items:center; gap:10px; cursor:pointer; border-radius:10px; }
+  .choice > button:disabled { cursor:default; }
+  .radio { width:16px; height:16px; flex:none; border-radius:50%; border:1.5px solid #A1A1AA; }
+  .choice.on .radio { border:5px solid var(--ink); }
+  .choice b { font-weight:500; }
+  .choice.on b { font-weight:600; }
+  .choice label { display:flex; flex-direction:column; gap:4px; padding:0 12px 10px 38px; }
+  .choice input { height:32px; padding:0 10px; border:1px solid var(--line2); border-radius:6px; font:inherit; color:var(--ink); background:var(--bg); }
+  .choice input:read-only { background:var(--softer); }
+
+  /* report */
+  .toggle { height:34px; display:flex; align-items:center; justify-content:space-between; }
+
+  /* footer */
+  .note { flex:none; padding:0 16px; color:var(--sub); text-align:center; }
+  .note:not(:empty) { padding:8px 16px 0; }
+  .note.err { color:var(--err); }
+  .foot { flex:none; padding:12px 16px 16px; display:flex; flex-direction:column; gap:8px; }
+  .foot.split { flex-direction:row; align-items:center; border-top:1px solid var(--line); padding:12px 16px; }
+  .foot.split .muted { flex-grow:1; }
+  .foot .hint { color:var(--muted); text-align:center; }
+  .primary { width:100%; height:40px; border:0; border-radius:8px; background:var(--ink); color:#FFFFFF; font-size:13px; font-weight:600; cursor:pointer; }
+  .primary:disabled { background:var(--soft); color:var(--muted); cursor:default; }
+  .secondary { width:100%; height:40px; border:1px solid var(--field); border-radius:8px; background:var(--bg); font-size:13px; font-weight:600; cursor:pointer; }
+  .secondary.danger { color:var(--err); border-color:#FCA5A5; }
+  .secondary.danger:hover { background:var(--err-soft); }
+  /* minimized: one status line, the canvas stays free */
+  .mini { height:100vh; display:flex; align-items:center; gap:10px; padding:0 8px 0 14px; }
+  .mini .txt { flex-grow:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:500; }
+  .foot.split .primary { width:220px; }
+
+  /* minimized bar: the whole bar opens the window */
+  button.mini { width:100%; border:0; background:var(--bg); text-align:left; cursor:pointer; font:inherit; }
+  button.mini:hover .mini-open { background:var(--soft); }
+  .mini-open { flex:none; height:30px; padding:0 10px; border:1px solid var(--field); border-radius:6px; display:flex; align-items:center; gap:6px; font-weight:600; color:var(--ink); }
+  .mini-open svg { width:14px; height:14px; }
+  /* triage filter: a checkbox with its label on one line */
+  .check { height:32px; padding:0 4px; border:0; background:none; display:flex; align-items:center; gap:8px; color:var(--ink); cursor:pointer; white-space:nowrap; }
+  .check .cbox { width:16px; height:16px; flex:none; border:1.5px solid #A1A1AA; border-radius:4px; display:flex; align-items:center; justify-content:center; color:#FFFFFF; }
+  .check .cbox svg { width:12px; height:12px; visibility:hidden; }
+  .check:hover .cbox { border-color:var(--sub); }
+  .check[aria-checked="true"] .cbox { background:var(--ink); border-color:var(--ink); }
+  .check[aria-checked="true"] .cbox svg { visibility:visible; }
+  /* Claude's reply */
+  .reply { white-space:pre-wrap; color:var(--sub); line-height:1.5; }
+  .reply b { color:var(--ink); font-weight:600; }
+  .reply.err { color:var(--err); }
+  .reply.folded { display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
+  .link { align-self:flex-start; border:0; background:none; padding:0; font-weight:600; color:var(--ink); text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
+  .choice .own { display:flex; align-items:center; gap:10px; padding:4px 6px 4px 12px; cursor:text; }
+  .choice .own input { flex-grow:1; height:32px; border:0; padding:0; background:none; font:inherit; color:var(--ink); }
+  .choice .own input:focus-visible { outline:none; }
+  .field { display:flex; flex-direction:column; gap:4px; }
+  .field textarea { resize:vertical; min-height:52px; padding:8px 10px; border:1px solid var(--field); border-radius:6px; font:inherit; color:var(--ink); background:var(--bg); }
+  /* the run is done */
+  .finish { flex:none; padding:32px 16px 20px; display:flex; flex-direction:column; align-items:center; text-align:center; gap:8px; border-bottom:1px solid var(--line); }
+  .done-mark { width:56px; height:56px; border-radius:50%; background:var(--ok); display:flex; align-items:center; justify-content:center; margin-bottom:6px; }
+  .done-mark svg { width:30px; height:30px; }
+  .finish h1 { font-size:17px; }
+  .finish .sub { max-width:280px; }
+  .stats { display:flex; gap:8px; margin-top:10px; width:100%; }
+  .stat { flex:1; padding:10px 8px; border-radius:8px; background:var(--soft); display:flex; flex-direction:column; gap:2px; }
+  .stat b { font-size:18px; font-weight:600; }
+  details.sec summary { cursor:pointer; font-weight:600; }
+  details.sec[open] summary { margin-bottom:6px; }
+
+  /* attention, badges, plain header, wizard */
+  .mini.attn { background:#FFFBEB; }
+  .mini.attn .txt { color:#92400E; font-weight:600; }
+  .attn-dot { width:8px; height:8px; flex:none; border-radius:50%; background:#F59E0B; box-shadow:0 0 0 0 rgba(245,158,11,.6); animation:ring 1.6s ease-out infinite; }
+  @keyframes ring { 70% { box-shadow:0 0 0 8px rgba(245,158,11,0); } 100% { box-shadow:0 0 0 0 rgba(245,158,11,0); } }
+  @media (prefers-reduced-motion: reduce) { .attn-dot { animation:none; } }
+  .badge { flex:none; font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px; white-space:nowrap; background:var(--soft); color:var(--sub); }
+  .badge.ok { background:#F0FDF4; color:var(--ok); }
+  .badge.err { background:var(--err-soft); color:var(--err); }
+  .badge.wait { background:#FEF3C7; color:#92400E; }
+  .tabs.plain { align-items:center; }
+  .head-title { font-size:13px; font-weight:600; }
+  .wiz-top { flex:none; padding:14px 16px 12px; display:flex; flex-direction:column; gap:8px; border-bottom:1px solid var(--line); }
+  .wiz-bar { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; }
+  .wiz-bar i { height:4px; border-radius:2px; background:var(--line2); }
+  .wiz-bar i.on { background:var(--ink); }
+  .wiz-label { color:var(--sub); }
+  .wiz-label b { color:var(--ink); font-weight:600; }
+  .foot.pair { flex-direction:row; gap:8px; }
+  .foot.pair .secondary { width:auto; flex:1; }
+  .foot.pair .primary { width:auto; flex:1; }
+  .pcard { padding:12px; border:1px solid var(--line2); border-radius:10px; display:flex; flex-direction:column; gap:4px; }
+  .pcard.mine { border:1.5px solid var(--ink); }
+  .pname { font-size:13px; font-weight:600; }
+  .ellipsis { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ok-card { gap:10px; background:#F0FDF4; border-bottom:1px solid #DCFCE7; }
+  .ok-mark { width:28px; height:28px; flex:none; border-radius:50%; background:var(--ok); display:flex; align-items:center; justify-content:center; }
+  .ok-mark svg { width:15px; height:15px; }
+  .ok-card details summary { cursor:pointer; font-weight:600; }
+  .area { resize:vertical; padding:8px 10px; border:1px solid var(--field); border-radius:6px; font:inherit; color:var(--ink); background:var(--bg); }
+  .self-start { align-self:flex-start; height:32px; }
+  .select.sm { height:30px; min-width:110px; }
+  /* projects */
+  .proj { flex:none; height:48px; padding:0 12px 0 16px; display:flex; align-items:center; gap:8px; border-bottom:1px solid var(--line); background:var(--softer); }
+  .proj svg { width:16px; height:16px; flex:none; color:var(--sub); }
+  .sec-h { display:flex; align-items:center; gap:8px; font-size:14px; font-weight:600; color:var(--ink); }
+  .sec-h svg { width:16px; height:16px; color:var(--sub); }
+  .count { min-width:20px; height:20px; padding:0 6px; border-radius:999px; background:var(--ink); color:#FFFFFF; font-size:11px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; }
+  .count.zero { background:var(--soft); color:var(--sub); }
+  .sel-list { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+  .sel-list li { height:36px; padding:0 10px; border-radius:8px; background:var(--soft); display:flex; align-items:center; gap:8px; font-size:13px; font-weight:500; }
+  .sel-list svg { width:14px; height:14px; flex:none; color:var(--sub); }
+  .foot.split .w-auto { width:auto; padding:0 16px; flex:none; }
+  .txt2 { flex-grow:1; min-width:0; display:flex; flex-direction:column; gap:2px; padding:10px 0; }
+  .field input { height:34px; padding:0 10px; border:1px solid var(--field); border-radius:6px; font:inherit; color:var(--ink); background:var(--bg); }
+  .setup-list { margin:0; padding-left:18px; display:flex; flex-direction:column; gap:3px; color:var(--sub); }
+
+  /* wide window: list + detail */
+  .panes { flex-grow:1; min-height:0; display:flex; }
+  .pane-list { width:340px; flex:none; border-right:1px solid var(--line); display:flex; flex-direction:column; min-height:0; }
+  .pane-list .scroll { flex-grow:1; min-height:0; overflow-y:auto; scrollbar-width:thin; }
+  .pane-detail { flex-grow:1; min-width:0; overflow-y:auto; display:flex; flex-direction:column; scrollbar-width:thin; }
+  .pane-detail .sec { padding:16px 20px; }
+  .pane-detail .choices { max-width:460px; }
+  .two { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:20px; }
+  .icon-btn.lang { width:auto; padding:0 7px; font-size:11px; font-weight:600; letter-spacing:.02em; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="head"></div>
+  <div id="returnbar" class="returnbar" role="status" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9V5a2 2 0 0 1 2-2h4M15 3h4a2 2 0 0 1 2 2v4M21 15v4a2 2 0 0 1-2 2h-4M9 21H5a2 2 0 0 1-2-2v-4"></path></svg>
+    <span id="returnText"></span>
+    <button type="button" class="btn2" data-act="back" id="returnBack"></button>
+  </div>
+  <div id="view" class="view"></div>
+  <div id="note" class="note" role="status" aria-live="polite"></div>
+  <div id="foot"></div>
+</div>
+<script>
+"use strict";
+// Second Look — the plugin window. Talks to the bridge (ws://localhost:8791/plugin) and to code.js (the document).
+const BRIDGE = "ws://localhost:8791/plugin";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const toCode = (m) => parent.postMessage({ pluginMessage: m }, "*");
+
+// The window speaks English by default, Ukrainian when the designer picks it (code.js keeps the choice in clientStorage).
+// Every text is written in both: L("English", "Українська").
+let LANG = "en";
+const L = (en, uk) => (LANG === "uk" ? uk : en);
+// the word for a count: wordFor(3, ["screen", "screens"], ["екран", "екрани", "екранів"]) → «screens» / «екрани»
+function wordFor(n, en, uk) {
+  if (LANG !== "uk") return en[n === 1 ? 0 : 1];
+  const a = n % 10, b = n % 100;
+  return uk[a === 1 && b !== 11 ? 0 : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 1 : 2];
+}
+const pl = (n, en, uk) => `${n} ${wordFor(n, en, uk)}`;
+
+const ICON = {
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
+  spin: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#E4E4E7" stroke-width="2.5"/><path d="M12 3a9 9 0 0 1 9 9" stroke="#18181B" stroke-width="2.5" stroke-linecap="round"/></svg>',
+  chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
+  left: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>',
+  right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
+  wide: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 5v14"/></svg>',
+  plug: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0V7ZM12 16v5"/><path d="M4 4l16 16"/></svg>',
+  folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>',
+  info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px;flex:none;margin-top:1px"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>',
+  history: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>',
+  screen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>',
+  idea: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2Z"/></svg>',
+  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
+  minimize: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>',
+  expand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>',
+  filter: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
+  bigCheck: '<svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 12.5 4 4 8-9"/></svg>',
+};
+let SEV, STEP, WHO, DEC, TYPE, MONTHS, JOB, OUTCOME, WIZ_STEPS, SOURCE, ROLES;
+// the window's fixed words in the chosen language — set again when the designer switches it
+function texts() {
+  SEV = { 4: L("Critical", "Критично"), 3: L("Serious", "Серйозно"), 2: L("Moderate", "Помірно"), 1: L("Minor", "Дрібно") };
+  STEP = { audit: L("Audit", "Аудит"), copy: L("Working copy", "Робоча копія"), triage: L("Triage", "Тріаж"),
+           edits: L("Edits (in a working copy)", "Правки в робочій копії"), verify: L("Checking the edits", "Перевірка правок"),
+           review: L("Your review", "Ваша перевірка результату"), merge: L("Merge into the original", "Злиття в оригінал") };
+  WHO = { claude: "Claude", you: L("You", "Ви") };
+  DEC = {
+    approve: { name: L("Fix", "Виправити"), hint: L("Claude makes the change", "Claude внесе правку"), field: L("How (optional)", "Як зробити — необов'язково"), list: L("Fix", "Виправити") },
+    decline: { name: L("Decline", "Відхилити"), hint: L("not an issue, or not needed", "не проблема або не потрібно"), field: L("Why (optional)", "Чому — необов'язково"), list: L("Declined", "Відхилено") },
+    defer: { name: L("Defer", "Відкласти"), hint: L("revisit in a later run", "повернемося наступного разу"), field: L("When to revisit (optional)", "Коли повернутися — необов'язково"), list: L("Deferred", "Відкладено") },
+  };
+  TYPE = { "UX": "UX", "UX-S": "UX", "UI": "UI", "UI-P": L("Suggestion", "Ідея") };
+  MONTHS = LANG === "uk" ? ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"]
+    : ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  JOB = { new: L("New run", "Новий прогін"), continue: L("Resuming", "Продовження"), merge: L("Merge into the original", "Злиття в оригінал"), answer: L("Your answer", "Ваша відповідь") };
+  OUTCOME = { merged: [L("Merged", "Злито"), "ok"], closed: [L("Closed without changes", "Закрито без змін"), "muted"], blocked: [L("Stopped", "Зупинено"), "err"], active: [L("Not finished", "Не завершено"), "wait"] };
+  WIZ_STEPS = [L("File", "Файл"), L("Product", "Продукт"), L("Design system", "Дизайн-система"), L("Rules", "Правила")];
+  SOURCE = { library: L("Figma library", "Бібліотека Figma"), figma: L("Design system from Figma", "Дизайн-система з Figma"), tokens: L("Tokens from code", "Токени з коду"), storybook: "Storybook" };
+  ROLES = [["ux_auditor", L("UX audit", "UX-аудит")], ["ui_auditor", L("UI audit", "UI-аудит")], ["executor_simple", L("Simple edits", "Прості правки")],
+           ["executor_complex", L("Complex edits", "Складні правки")], ["verifier", L("Checking the edits", "Перевірка правок")]];
+  document.documentElement.lang = LANG;
+}
+texts();
+const DEC_CLS = { approve: "dec-fix", decline: "dec-decline", defer: "dec-defer" };
+// a new language: the fixed words again, the window redrawn, the choice kept (code.js) and told to the bridge (its progress lines)
+function setLang(lang, keep) {
+  LANG = lang === "uk" ? "uk" : "en";
+  texts();
+  if (keep) toCode({ type: "lang:set", lang: LANG });
+  if (S.conn === "ok" && S.ws) { try { S.ws.send(JSON.stringify({ type: "lang", lang: LANG })); } catch (e) { /* told on the next hello */ } }
+  render(true);
+}
+
+const S = {
+  conn: "connecting", ws: null, identity: null, kits: [], st: null, loaded: false,
+  tab: "run", mode: "narrow", finding: null, screen: "all", onlyOpen: false,
+  canBack: false, focusedLabel: "", parts: { cover: true, screens: true, notFixed: true, needs: true, problems: true },
+  building: false, dirty: false,
+  job: null, selection: [], newRun: false,   // the step Claude runs now (or ran last); screens selected on the canvas
+  history: null, startedFrom: null, startedScreens: [],   // an earlier run opened from the home screen; the run a new one follows
+};
+
+const jobRunning = () => !!S.job && S.job.status === "running";
+// the last step ended badly (failed, limit, stopped): the designer restarts it on purpose
+const stuck = () => !!S.job && ["failed", "limit", "stopped"].includes(S.job.status);
+let autoTimer = null;
+function autoContinue() {
+  clearTimeout(autoTimer);
+  autoTimer = setTimeout(() => {
+    const st = S.st, p = st && st.progress, r = run();
+    if (!st || !st.setup || S.history || !p || p.finished || p.current !== "triage") return;
+    if (!r || r.nn !== p.nn || r.status !== "submitted" || jobRunning() || stuck() || S.autoFor === p.nn) return;
+    S.autoFor = p.nn;
+    send({ type: "job:start", action: "continue" });
+  }, 1500);
+}
+const asking = () => !!S.job && S.job.status === "done" && !!(S.job.options && S.job.options.length);
+let noteTimer = null;
+function note(text, err) {
+  const n = $("note"); n.textContent = text || ""; n.className = "note" + (err ? " err" : "");
+  clearTimeout(noteTimer); if (text) noteTimer = setTimeout(() => { n.textContent = ""; }, 6000);
+}
+function send(m) {
+  if (S.ws && S.ws.readyState === 1) { S.ws.send(JSON.stringify(m)); return true; }
+  note(L("No connection to the bridge", "Немає зв'язку з мостом"), true); return false;
+}
+
+// ── connection ────────────────────────────────────────────────────────────
+let retry = null;
+function connect() {
+  clearTimeout(retry);
+  if (S.ws) { S.ws.onclose = null; try { S.ws.close(); } catch (e) {} }
+  S.conn = "connecting"; render();
+  let ws;
+  try { ws = S.ws = new WebSocket(BRIDGE); } catch (e) { S.conn = "off"; render(); retry = setTimeout(connect, 3000); return; }
+  ws.onopen = () => { S.conn = "ok"; S.starting = false; S.startFailed = false; clearTimeout(startTimer); toCode({ type: "identity" }); render(); };
+  ws.onclose = () => { if (ws !== S.ws) return; S.conn = "off"; render(); retry = setTimeout(connect, 3000); };
+  ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } fromBridge(m); };
+}
+function fromBridge(m) {
+  if (m.type === "kit:state") {
+    S.kits = m.kits || []; S.st = m.state; S.loaded = true; S.file = m.file || S.file || null;
+    if (S.st) { S.wiz = null; S.bind = null; autoContinue(); }
+    setTimeout(attention, 0);
+    if (m.finished) note(L("Triage sent — Claude is already making the edits.", "Тріаж надіслано — Claude вже вносить правки."));
+    render();
+  } else if (m.type === "job") { S.job = m.job; render(); attention(); }
+  else if (m.type === "exec") toCode(m);
+  else if (m.type === "report:data") {
+    const r = m.report;
+    for (const s of r.screens || []) for (const k of ["before", "after"]) if (s[k]) s[k] = Uint8Array.from(atob(s[k]), (c) => c.charCodeAt(0));
+    // the report page speaks the project's language (its findings are in it), whatever the window's language
+    const nn = +String(r.nn || r.run || "").replace(/\D/g, "") || "";
+    r.run = `${r.lang === "uk" ? "Прогін" : "Run"} ${nn}`.trim();
+    r.flow = r.flow || (r.screens || []).map((x) => x.name).filter(Boolean).join(", ");
+    toCode({ type: "report:build", report: r, parts: S.parts });
+  } else if (m.type === "error") {
+    if (m.for === "report:data") { S.building = false; render(); }
+    const known = { "triage closed": L("Triage is closed — decisions can't be changed.", "Тріаж уже закрито — рішення змінити не можна."),
+      busy: L("Claude is still working on the previous step.", "Claude ще працює над попереднім кроком."),
+      "Claude Code not found": L("Couldn't find Claude Code on this computer.", "Не знайшов Claude Code на цьому комп'ютері."),
+      "no file key": L("The project settings have no Figma file key.", "У налаштуваннях кіту немає ключа файлу Figma."),
+      "no screens": L("Select at least one screen in Figma.", "Виділіть у Figma хоча б один екран."),
+      "bad link": L("That's not a link to a Figma file. In Figma: Share → Copy link.", "Це не посилання на файл Figma. У Figma: Share → Copy link."),
+      "other file": L("That link is to another file, not this project's file. Create a new project for this file.", "Це посилання на інший файл, не на файл цього проєкту. Для цього файлу створіть новий проєкт."),
+      "not set up": L("Finish setting up the project first.", "Спершу завершіть налаштування проєкту."),
+      "bad library link": L("The library link isn't a link to a Figma file.", "Посилання на бібліотеку — не посилання на файл Figma."),
+      "library is this file": L("The library must be a separate file, not this one.", "Бібліотека має бути окремим файлом, а не цим самим."),
+      "no kit to copy": L("There's no project to take the pipeline from.", "Немає проєкту, з якого взяти пайплайн.") };
+    if (/^file has project: /.test(m.error)) { note(L(`This file already has a project, “${m.error.slice(18)}”. Pick it on the previous step.`, `Для цього файлу вже є проєкт «${m.error.slice(18)}». Оберіть його на попередньому кроці.`), true); return; }
+    note(known[m.error] || (/^missing: /.test(m.error) ? L("Decide first: ", "Спершу ухваліть рішення: ") + m.error.slice(9) : L("Failed: ", "Не вдалося: ") + m.error), true);
+  }
+}
+window.onmessage = (e) => {
+  const m = e.data && e.data.pluginMessage; if (!m) return;
+  if (m.type === "identity") { S.identity = m; send({ type: "hello", doc: m.doc, name: m.name, lang: LANG }); send({ type: "kit:load" }); }
+  else if (m.type === "lang") setLang(m.lang, false);
+  else if (m.type === "exec:result") send(m);
+  else if (m.type === "focus:result") {
+    S.canBack = !!m.canBack;
+    if (m.ok) { S.focusedLabel = m.missing && m.missing.length ? L(`Shown on the canvas · layers not found: ${m.missing.length}`, `Показано на макеті · не знайдено шарів: ${m.missing.length}`) : L("Shown on the canvas", "Показано на макеті"); }
+    else note(L("These layers are no longer in the file. The design may have changed after the audit.", "Цих шарів уже немає у файлі. Можливо, макет змінили після аудиту."), true);
+    render();
+  } else if (m.type === "back:result") { S.canBack = !!m.canBack; render(); }
+  else if (m.type === "report:result") {
+    S.building = false; render();
+    const warn = m.warnings && m.warnings.length ? ` ${L("Failed", "Не вдалося")}: ${m.warnings.join("; ")}` : "";
+    note(m.ok ? L(`Page “${m.pageName}” created.`, `Сторінку «${m.pageName}» створено.`) + (warn || " PDF: File → Export frames to PDF.") : L("Couldn't create the report.", "Не вдалося створити звіт."), !m.ok || !!warn);
+  } else if (m.type === "size") { if (m.mode !== "mini") S.mode = m.mode; render(); }
+  else if (m.type === "open-url:result") { if (!m.ok) { S.starting = false; S.startFailed = true; render(true); } }
+  else if (m.type === "expand") { if (S.mini) { S.mini = false; toCode({ type: "size", mode: S.mode }); render(true); } }
+  else if (m.type === "selection") { S.selection = m.items || []; if (S.tab === "run" && !S.history && !S.finding) render(); }
+  else if (m.type === "error") { S.building = false; note(m.error, true); render(); }
+};
+
+// ── data helpers ──────────────────────────────────────────────────────────
+const run = () => (S.st && S.st.run) || null;
+// Runs by number and by what they were about — not by the log's «R03» code.
+const runNo = (x) => `${L("Run", "Прогін")} ${+String((x && (x.nn || x.run)) || "").replace(/\D/g, "") || ""}`.trim();
+const runTitle = (x) => (x && (x.flow || (x.screenNames && x.screenNames.length ? x.screenNames.join(", ") : ""))) || runNo(x);
+const screensWord = (n) => pl(n, ["screen", "screens"], ["екран", "екрани", "екранів"]);
+// A new run whose findings do not exist yet: the triage tab is empty until its board is ready.
+const startingNew = () => jobRunning() && S.job.command === "new" && (!S.st.progress || S.st.progress.finished || S.st.progress.nn === S.startedFrom);
+function triageRun() {
+  const r = run(), p = S.st && S.st.progress;
+  if (!r || S.history) return r;
+  if (startingNew()) return null;
+  return !p || r.nn === p.nn ? r : null;
+}
+const minutesSince = (t) => (t ? Math.max(0, Math.round((Date.now() - t) / 60000)) : 0);
+// «≈ 7 хв до кінця кроку», from how long this step took in the earlier runs of this kit. A step that runs longer than
+// usual gets a fresh estimate (a quarter of the time it has taken so far) instead of a vague «longer than usual».
+function etaText(key, startedAt) {
+  const typical = S.st && S.st.typical && S.st.typical[key];
+  if (!typical) return "";
+  const spent = minutesSince(startedAt);
+  const left = typical - spent >= 1 ? typical - spent : Math.max(1, Math.round(spent / 4));
+  return L(`≈ ${Math.max(1, left)} min left in this step`, left <= 1 ? "≈ 1 хв до кінця кроку" : `≈ ${left} хв до кінця кроку`);
+}
+// The step's clock starts when Claude started working on it this time — not at the step's first log row
+// (a step paused by a used-up limit overnight would otherwise read «321 хв»).
+const stepStart = (ph) => Math.max(ph && ph.startedAt || 0, S.job && S.job.startedAt || 0) || Date.now();
+// Claude's reply: plain text with **bold**; `code` loses its backticks (file names mean nothing to the designer).
+const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "$1");
+const decOf = (fid) => { const r = run(); return (r && r.decisions[fid]) || {}; };
+const isOpen = () => { const r = run(); return !!r && r.status === "open"; };
+const screensOf = (f) => [...new Set(String(f.screen || "").match(/\d{2}/g) || [])];
+// Findings are grouped by their (first) screen; a finding on several screens says so in its line, a proposal is tagged «Ідея».
+function groupName(f) { return f.frame || L("Other", "Інше"); }
+const isIdea = (f) => (f.group === "UI-P" ? 1 : 0);
+const IDEAS = () => L("Suggestions — optional", "Пропозиції — необов'язково");
+// the list's header for a finding: its screen; for a proposal — the one block of proposals
+const listGroup = (f) => (isIdea(f) ? IDEAS() : groupName(f));
+function visible() {
+  const r = triageRun(); if (!r) return [];
+  const order = [...(r.screenNames || []), L("Other", "Інше")];
+  return r.findings
+    .filter((f) => S.screen === "all" || groupName(f) === S.screen)
+    .filter((f) => !S.onlyOpen || !decOf(f.fid).decision)
+    .map((f, i) => ({ f, i, g: groupName(f) }))
+    // proposals come after every problem, in their own block — not mixed in with what is broken
+    .sort((a, b) => isIdea(a.f) - isIdea(b.f) || order.indexOf(a.g) - order.indexOf(b.g) || a.i - b.i)
+    .map((x) => x.f);
+}
+const allFindings = () => (triageRun() ? triageRun().findings : []);
+const needed = () => allFindings().filter((f) => f.group !== "UI-P");   // must be decided before «Завершити тріаж»
+const decided = () => allFindings().filter((f) => decOf(f.fid).decision).length;
+const total = () => allFindings().length;
+function shortDate(d) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ""); return m ? `${+m[3]} ${MONTHS[+m[2] - 1]}` : ""; }
+
+// ── render ────────────────────────────────────────────────────────────────
+function render(force) {
+  // An update from the bridge while the designer types a comment would drop the caret: it waits for the field
+  // to lose focus. The designer's own actions (force) always show at once.
+  // The «Show / Back» bar is outside the typed-in view: it follows at once either way.
+  const tr = S.st && S.st.setup ? triageRun() : null;
+  $("returnbar").hidden = !S.canBack || S.mini || !tr || tr.status !== "open" || !(S.tab === "triage" || S.finding);
+  $("returnText").textContent = S.focusedLabel || L("Shown on the canvas", "Показано на макеті");
+  $("returnBack").textContent = L("Go back", "Повернутися");
+  if (S.mini) { setHTML($("head"), ""); setHTML($("foot"), ""); setHTML($("view"), miniBar()); return; }
+  const a = document.activeElement;
+  if (!force && a && a.matches && a.matches("#view input, #view textarea") && S.conn === "ok") { S.dirty = true; return; }
+  if (!force && S.pressing) { S.pressed = true; return; }
+  S.dirty = false;
+  const top = $("view").scrollTop;
+  const wideTriage = S.mode === "wide" && S.tab === "triage" && S.conn === "ok" && S.st && triageRun();
+  const onboarding = S.conn === "ok" && S.loaded && (!S.st || !S.st.setup);
+  const headHtml = onboarding ? headSimple(!S.st ? (S.wiz ? L("New project", "Новий проєкт") : L("Connect the file", "Підключення файлу")) : L("Project setup", "Налаштування проєкту"))
+    : S.finding && !wideTriage && S.conn === "ok" ? headFinding() : headTabs();
+  setHTML($("head"), headHtml);
+  let body, foot = "";
+  if (S.conn !== "ok") [body, foot] = viewOffline();
+  else if (!S.loaded) [body, foot] = [`<div class="empty"><p>${L("Loading…", "Завантаження…")}</p></div>`, ""];
+  else if (!S.st) [body, foot] = viewNoKit();
+  else if (!S.st.setup) [body, foot] = viewSetup();
+  else if (wideTriage) [body, foot] = viewWide();
+  else if (S.finding) [body, foot] = viewFinding(S.finding, false);
+  else if (S.tab === "run") [body, foot] = viewRun();
+  else if (S.tab === "triage") [body, foot] = viewTriage();
+  else if (S.tab === "project") [body, foot] = viewProject();
+  else [body, foot] = viewReport();
+  setHTML($("view"), body);
+  setHTML($("foot"), foot);
+  $("view").scrollTop = top;
+}
+function setHTML(el, html) { if (el.__html !== html) { el.innerHTML = html; el.__html = html; } }
+
+// The window buttons on the right of every header: minimize (Claude goes on), narrow / wide.
+function windowButtons() {
+  const wideLabel = S.mode === "wide" ? L("Narrow window", "Вузьке вікно") : L("Wide window", "Широке вікно");
+  return `<button type="button" class="icon-btn" data-act="minimize" aria-label="${L("Minimize", "Згорнути")}" title="${L("Minimize — Claude keeps working", "Згорнути — Claude працюватиме далі")}">${ICON.minimize}</button>`
+    + `<button type="button" class="icon-btn" data-act="size" aria-pressed="${S.mode === "wide"}" aria-label="${wideLabel}" title="${wideLabel}">${ICON.wide}</button>`;
+}
+function headTabs() {
+  const off = S.conn !== "ok" || !S.st || !S.st.setup;
+  const tr = !off && triageRun();
+  const prog = S.st && S.st.progress;
+  const n = tr && prog && !prog.finished && !S.history ? tr.findings.length : 0;   // a finished run's count only confuses a new one
+  const tab = (key, label) => `<button type="button" class="tab" data-tab="${key}"${S.tab === key && !off ? ' aria-current="page"' : ""}${off ? " disabled" : ""}>${label}</button>`;
+  return `<nav class="tabs" aria-label="${L("Sections", "Розділи")}">${tab("run", L("Run", "Прогін"))}${tab("triage", `${L("Triage", "Тріаж")}${n ? ` <small>${n}</small>` : ""}`)}${tab("report", L("Report", "Звіт"))}${tab("project", L("Project", "Проєкт"))}`
+    + `<span class="spacer"></span>${windowButtons()}</nav>`;
+}
+// the language switch, in the other language's own words: «УКР» in English, «EN» in Ukrainian. In the plain header
+// (connecting, a new project) where there is room; on a set-up project it is in the Project tab, not in the tabs row.
+const langButton = () => `<button type="button" class="icon-btn lang" data-act="lang" title="${LANG === "uk" ? "Switch to English" : "Перейти на українську"}" aria-label="${LANG === "uk" ? "English" : "Українська"}">${LANG === "uk" ? "EN" : "УКР"}</button>`;
+function headSimple(title) {
+  return `<nav class="tabs plain"><span class="head-title">${esc(title)}</span><span class="spacer"></span>${langButton()}${windowButtons()}</nav>`;
+}
+function headFinding() {
+  const list = visible(), i = list.findIndex((f) => f.fid === S.finding);
+  return `<nav class="fnav" aria-label="${L("Findings", "Знахідки")}"><button type="button" class="back-link" data-act="list">${ICON.left}${L("Triage", "Тріаж")}</button>`
+    + `<span class="spacer"></span><span class="muted" style="margin-right:4px">${i + 1} ${L("of", "з")} ${list.length}</span>`
+    + `<button type="button" class="icon-btn" data-act="prev" aria-label="${L("Previous finding", "Попередня знахідка")}"${i <= 0 ? " disabled" : ""}>${ICON.left}</button>`
+    + `<button type="button" class="icon-btn" data-act="next" aria-label="${L("Next finding", "Наступна знахідка")}"${i >= list.length - 1 ? " disabled" : ""}>${ICON.right}</button>`
+    + `<span style="width:1px;height:20px;background:var(--line2);margin:0 2px"></span>${windowButtons()}</nav>`;
+}
+// What the designer must do now, or null. One source for the toast, the mini bar and the run screen.
+function yourTurn() {
+  if (S.conn !== "ok" || !S.st) return null;
+  if (jobRunning()) return null;
+  const j = S.job, p = S.st.progress;
+  if (asking()) return L("Claude has a question for you", "Claude питає — потрібна ваша відповідь");
+  if (j && j.status === "limit") return L("Claude usage limit reached", "Закінчився ліміт Claude");
+  if (j && j.status === "failed") return L("Claude stopped — see what happened", "Claude зупинився — подивіться, що сталося");
+  if (!S.st.setup) return j && j.status === "done" ? L("Setup is waiting for your answer", "Налаштування чекає на вашу відповідь") : null;
+  if (p && !p.finished) {
+    const cur = p.phases.find((x) => x.status === "current" || x.status === "blocked");
+    if (cur && cur.status === "blocked") return L("The run is paused — your decision is needed", "Прогін зупинився — потрібне ваше рішення");
+    if (cur && cur.who === "you") return cur.key === "triage" ? L("Findings are ready — time for triage", "Знахідки готові — час для тріажу") : L("Edits are ready — review the result", "Правки готові — перегляньте результат");
+  }
+  if (p && p.finished && j && j.status === "done" && j.command !== "new") return L("Run finished", "Прогін завершено");
+  return null;
+}
+let lastTurn = null, turnReady = false;
+function attention() {
+  const t = yourTurn();
+  if (t && t !== lastTurn && turnReady) toCode({ type: "notify", text: `Second Look: ${t}`, button: L("Open", "Відкрити") });
+  lastTurn = t;
+  turnReady = S.loaded && S.conn === "ok";   // the state at opening is not news: only changes after it
+}
+// Minimized: what is going on, in one line, and a button to open the window again.
+function miniBar() {
+  let text = "Second Look";
+  const turn = yourTurn();
+  const p = S.st && S.st.progress;
+  if (S.conn !== "ok") text = L("No connection to the bridge", "Немає зв'язку з мостом");
+  else if (jobRunning()) {
+    const a = S.job.activity && S.job.activity.length ? S.job.activity[S.job.activity.length - 1].text : L("working", "працює");
+    text = `${L("Claude is working", "Claude працює")} · ${a}`;
+  } else if (turn) text = turn;
+  else if (p && !p.finished) { const cur = p.phases.find((x) => x.status !== "done"); if (cur) text = `${STEP[cur.key]} · ${cur.who === "you" ? L("your step", "ваш крок") : "Claude"}`; }
+  const live = jobRunning() ? `<span class="chip live" aria-hidden="true"></span>` : "";
+  // the whole bar opens the window; the labelled button on the right says so
+  return `<button type="button" class="mini${turn ? " attn" : ""}" data-act="expand" title="${L("Expand the plugin", "Розгорнути плагін")}">${live}${turn ? `<span class="attn-dot" aria-hidden="true"></span>` : ""}<span class="txt">${esc(text)}</span>`
+    + `<span class="mini-open">${ICON.expand}${L("Expand", "Розгорнути")}</span></button>`;
+}
+
+// The bridge is a small program on this computer; install.ps1 makes it start with Windows. When it is not running,
+// «Connect» opens the secondlook://start link and Windows starts it (one click, plus Windows' own confirmation).
+function viewOffline() {
+  if (S.conn === "connecting" && !S.loaded && !S.starting) return [`<div class="empty"><p>${L("Connecting to the bridge…", "Під'єднуюся до мосту…")}</p></div>`, ""];
+  if (S.starting) {
+    return [`<div class="empty">${ICON.plug}<h1>${L("Starting the bridge…", "Запускаю міст…")}</h1><p>${L("If Windows asks whether to open Second Look, allow it. The plugin will connect by itself.", "Якщо Windows питає, чи відкрити Second Look, — дозвольте. Плагін під'єднається сам.")}</p></div>`, ""];
+  }
+  const body = `<div class="empty">${ICON.plug}<h1>${L("No connection to the bridge", "Немає зв'язку з мостом")}</h1>`
+    + `<p>${L("The bridge is a program on this computer that lets the plugin work with Claude. It usually starts by itself.", "Міст — програма на цьому комп'ютері, через яку плагін працює з Claude. Зазвичай запускається сама.")}</p>`
+    + (S.startFailed ? `<p>${L("Couldn't start it from here. Double-click “Start Second Look” in the Second Look folder.", "Не вийшло запустити звідси. Двічі клікніть «Start Second Look» у папці second-look.")}</p>` : "") + `</div>`;
+  return [body, `<div class="foot"><button type="button" class="primary" data-act="start-bridge">${L("Start the bridge", "Підключити міст")}</button>`
+    + `<button type="button" class="secondary" data-act="reconnect">${L("Try again", "Перевірити знову")}</button></div>`];
+}
+let startTimer = null;
+function startBridge() {
+  S.starting = true; S.startFailed = false; render(true);
+  toCode({ type: "open-url", url: "secondlook://start" });
+  clearTimeout(startTimer);
+  // the bridge needs a few seconds; reconnect attempts run meanwhile (every 3 s); give up after 25 s
+  startTimer = setTimeout(() => { if (S.conn !== "ok") { S.starting = false; S.startFailed = true; render(true); } }, 25000);
+  setTimeout(connect, 2500);
+}
+// ── projects: this file is not connected yet ──
+// A project = one product with its Figma file, description, design system and run history. The pipeline must know them,
+// or the audit judges these screens by another product and the edits go to another file.
+function viewNoKit() {
+  if (S.wiz) return viewWizard();
+  if (S.bind) return viewBind();
+  const file = S.file || L("This file", "Цей файл");
+  const pick = S.connectPick || "new";
+  const card = (val, title, hint, extra = "") => `<div class="choice${pick === val ? " on" : ""}"><button type="button" role="radio" aria-checked="${pick === val}" data-connect="${esc(val)}">`
+    + `<span class="radio"></span><span class="txt2"><b>${title}</b><span class="muted">${hint}</span></span>${extra}</button></div>`;
+  const body = `<div class="sec" style="gap:8px;padding-top:18px">${ICON.folder.replace("<svg", '<svg style="width:28px;height:28px;color:var(--sub)"')}`
+    + `<h1 style="font-size:16px">${L("Connect this file", "Підключіть цей файл")}</h1>`
+    + `<p class="sub" style="font-size:13px;line-height:1.5">${L(`“${esc(file)}” has no project yet.`, `«${esc(file)}» ще не має проєкту.`)}</p></div>`
+    + `<div class="sec" style="gap:8px"><span id="cq" style="font-weight:600">${L("What is this file?", "Що це за файл?")}</span><div class="choices" role="radiogroup" aria-labelledby="cq">`
+    + card("new", L("New project", "Новий проєкт"), L("Another product or a new design system", "Інший продукт або нова дизайн-система"), `<span class="muted">${L("recommended", "рекомендовано")}</span>`)
+    + S.kits.map((k) => card(k.path, L(`The file of “${esc(k.product)}”`, `Файл проєкту «${esc(k.product)}»`), L("We'll check using the file's link", "Перевіримо за посиланням"))).join("")
+    + `</div></div>`;
+  return [body, `<div class="foot"><button type="button" class="primary" data-act="connect-next">${L("Next", "Далі")}</button></div>`];
+}
+// New project: three short steps; Claude asks the rest (and finds pages, variables, styles itself).
+
+function viewWizard() {
+  const w = S.wiz, n = w.step;
+  const N = WIZ_STEPS.length;
+  const bar = `<div class="wiz-top"><div class="wiz-bar" style="grid-template-columns:repeat(${N}, 1fr)" role="progressbar" aria-valuemin="1" aria-valuemax="${N}" aria-valuenow="${n + 1}">${WIZ_STEPS.map((t, i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</div>`
+    + `<span class="wiz-label">${L("Step", "Крок")} ${n + 1} ${L("of", "з")} ${N} · <b>${WIZ_STEPS[n]}</b></span></div>`;
+  let body;
+  if (n === 0) {
+    body = `<div class="sec" style="gap:12px"><h1>${L("Which file is this?", "Який це файл?")}</h1>`
+      + `<label class="field"><span class="label">${L("Link to this Figma file", "Посилання на цей файл Figma")}</span><input data-wiz="link" value="${esc(w.link)}" placeholder="https://www.figma.com/design/…"></label>`
+      + `<span class="muted" style="margin-top:-6px">Share → Copy link</span>`
+      + `<label class="field"><span class="label">${L("Project name", "Назва проєкту")}</span><input data-wiz="name" value="${esc(w.name)}"></label></div>`;
+  } else if (n === 1) {
+    body = `<div class="sec" style="gap:12px"><h1>${L("What is the product?", "Що це за продукт?")}</h1>`
+      + `<label class="field"><span class="label">${L("Who it's for, what matters most, the main user flows", "Для кого він, що в ньому головне, які основні сценарії")}</span>`
+      + `<textarea data-wiz="product" rows="6" placeholder="${L("E.g.: a mobile app for currency exchange: exchange online or find an exchange office nearby…", "Напр.: мобільний застосунок для обміну валют: обмін онлайн або пошук обмінника поруч…")}">${esc(w.product)}</textarea></label>`
+      + `<span class="muted">${L("A few words or a whole document — no limits.", "Коротко або цілий документ — без обмежень.")}</span></div>`;
+  } else if (n === 3) {
+    const lvl = w.wcag || "AA";
+    const opt = (v, t, hint) => `<div class="choice${lvl === v ? " on" : ""}"><button type="button" role="radio" aria-checked="${lvl === v}" data-wcag="${v}"><span class="radio"></span><span class="txt2"><b>${t}</b><span class="muted">${hint}</span></span></button></div>`;
+    body = `<div class="sec" style="gap:12px"><h1>${L("Audit rules", "Правила аудиту")}</h1>`
+      + `<span class="label">${L("Accessibility level", "Рівень доступності")}</span><div class="choices" role="radiogroup">`
+      + opt("AA", "WCAG AA", L("The standard for most products · recommended", "Стандарт для більшості продуктів · рекомендовано")) + opt("AAA", "WCAG AAA", L("Stricter: government services, healthcare, finance", "Суворіше: держсервіси, медицина, фінанси")) + `</div>`
+      + `<label class="field"><span class="label">${L("Your team's guidelines (optional)", "Правила вашої команди — необов'язково")}</span>`
+      + `<textarea data-wiz="teamRules" rows="5" placeholder="${L("Paste guidelines, principles, copy rules…", "Вставте гайдлайни, принципи, правила текстів…")}">${esc(w.teamRules || "")}</textarea></label>`
+      + `<span class="muted">${L("Claude turns them into audit rules and shows them before saving. Nielsen's heuristics always apply.", "Claude перетворить їх на правила аудиту й покаже перед збереженням. Евристики Нільсена — завжди.")}</span></div>`;
+  } else {
+    const src = w.source || "figma";
+    const opt = (val, title, hint, input) => `<div class="choice${src === val ? " on" : ""}"><button type="button" role="radio" aria-checked="${src === val}" data-wsrc="${val}">`
+      + `<span class="radio"></span><span class="txt2"><b>${title}</b><span class="muted">${hint}</span></span>${val === "figma" ? `<span class="muted">${L("recommended", "рекомендовано")}</span>` : ""}</button>`
+      + (src === val && input ? `<label class="field" style="padding:0 12px 10px 38px"><span class="label">${input[0]}</span><input data-wiz="ref" value="${esc(w.ref)}" placeholder="${input[1]}"></label>` : "") + `</div>`;
+    body = `<div class="sec" style="gap:12px"><h1>${L("Where does your design system live?", "Звідки брати правильні токени й компоненти?")}</h1>`
+      + `<div class="choices" role="radiogroup">`
+      + opt("figma", L("Figma — this file", "Figma — цей файл"), L("Variables, styles and UI KIT components of this file", "Змінні, стилі й компоненти UI KIT цього файлу"))
+      + opt("library", L("Figma library", "Бібліотека Figma"), L("Components in a separate library file. Second Look reads from it and never changes it", "Кіт в окремому файлі-бібліотеці. Пайплайн лише бере з неї, ніколи не змінює"), [L("Link to the library file", "Посилання на файл бібліотеки"), "https://www.figma.com/design/…"])
+      + opt("tokens", L("Tokens file", "Файл токенів"), L("JSON from code (Tokens Studio, Style Dictionary)", "JSON із коду (Tokens Studio, Style Dictionary)"), [L("Path to the file on this computer", "Шлях до файлу на комп'ютері"), "D:\\project\\tokens.json"])
+      + opt("storybook", "Storybook", L("A published Storybook as the reference for components", "Опублікований Storybook як еталон компонентів"), [L("Link to Storybook", "Посилання на Storybook"), "https://…"])
+      + `</div></div>`;
+  }
+  const last = n === WIZ_STEPS.length - 1;
+  const foot = `<div class="foot pair"><button type="button" class="secondary" data-act="wiz-back">${L("Back", "Назад")}</button>`
+    + `<button type="button" class="primary" data-act="${last ? "wiz-create" : "wiz-next"}">${last ? L("Create project", "Створити проєкт") : L("Next", "Далі")}</button></div>`;
+  return [bar + body, foot];
+}
+// An existing project's file: confirmed by its link (the same file key), never by name.
+function viewBind() {
+  const k = S.kits.find((x) => x.path === S.bind) || {};
+  const body = `<div class="fnav"><button type="button" class="back-link" data-act="bind-back">${ICON.left}${L("Back", "Назад")}</button></div>`
+    + `<div class="sec" style="gap:12px"><h1>${L(`Connect to “${esc(k.product)}”`, `Підключити до «${esc(k.product)}»`)}</h1>`
+    + `<p class="sub">${L(`Paste this file's link. If it belongs to “${esc(k.product)}”, it gets connected; if not, you'll set up a new project.`, `Вставте посилання на цей файл. Якщо це файл проєкту «${esc(k.product)}», плагін його підключить; якщо інший — запропонує новий проєкт.`)}</p>`
+    + `<label class="field"><span class="label">${L("Link to this Figma file", "Посилання на цей файл Figma")}</span><input data-bind-link placeholder="https://www.figma.com/design/…"></label></div>`;
+  return [body, `<div class="foot"><button type="button" class="primary" data-act="bind">${L("Connect", "Підключити")}</button></div>`];
+}
+// The project is being set up: Claude works and asks; the answers go back in the same conversation.
+function viewSetup() {
+  const st = S.st, j = S.job;
+  const running = jobRunning();
+  const a = running && j.activity && j.activity.length ? j.activity[j.activity.length - 1].text : "";
+  const steps = [L("File, pages and UI KIT", "Файл, сторінки й UI KIT"), L("Design system: variables, styles", "Дизайн-система: змінні, стилі"),
+    L("Product and audit rules", "Продукт і правила аудиту"), L("A test read of one screen", "Пробний паспорт екрана")];
+  let body = `<div class="sec" style="gap:6px;padding-top:16px"><span class="muted">${L("New project · setup", "Новий проєкт · налаштування")}</span><h1>${esc(st.product)}</h1>`
+    + `<p class="sub">${L("Claude finds what it can on its own and asks only what it must.", "Claude усе знайде сам і спитає лише необхідне.")}</p></div>`
+    + `<div class="sec" style="gap:6px"><span class="label">${L("What gets set up", "Що налаштовується")}</span><ol class="setup-list">${steps.map((s) => `<li>${s}</li>`).join("")}</ol></div>`;
+  if (running) body += `<div class="sec"><div class="box"><span class="row"><span class="chip live">${L("Claude is working", "Claude працює")}</span></span><span class="sub">${L("Now", "Зараз")}: ${esc(a || L("starting…", "починає…"))}</span></div></div>`;
+  body += jobCard();
+  const asks = asking();
+  const open = !running && j && j.status === "done" && !asks && j.sessionId;   // a question without choices: a free answer
+  if (open) body += `<div class="sec" style="gap:8px"><label class="field"><span class="label">${L("Your answer", "Ваша відповідь")}</span><textarea data-free-answer rows="4" placeholder="${L("Write your answer to Claude", "Напишіть відповідь Claude")}"></textarea></label></div>`;
+  let foot;
+  if (running) foot = jobFoot();
+  else if (asks) foot = `<div class="foot"><button type="button" class="primary" data-act="confirm-answer">${L("Confirm", "Підтвердити")}</button></div>`;
+  else if (open) foot = `<div class="foot"><button type="button" class="primary" data-act="free-answer">${L("Reply", "Відповісти")}</button>`
+    + `<button type="button" class="secondary" data-act="setup">${L("Continue setup without an answer", "Продовжити налаштування без відповіді")}</button></div>`;
+  else foot = `<div class="foot"><button type="button" class="primary" data-act="setup">${j ? L("Continue setup", "Продовжити налаштування") : L("Start setup", "Почати налаштування")}</button></div>`;
+  return [body, foot];
+}
+// The setup just finished: say so plainly, with what matters; Claude's own words are one click away.
+function setupDone() {
+  const st = S.st;
+  const ds = st.library ? L(`Library “${st.library}” · read-only`, `Бібліотека «${st.library}» · лише читання`) : (SOURCE[st.source] || SOURCE.figma);
+  return `<div class="sec ok-card"><div class="row" style="gap:10px"><span class="ok-mark">${ICON.check}</span>`
+    + `<span class="txt2" style="padding:0"><b style="font-size:14px">${L("Project is set up", "Проєкт налаштовано")}</b><span class="muted">${esc(st.product)} · ${esc(ds)}</span></span>`
+    + `<span class="spacer"></span><button type="button" class="icon-btn" data-act="dismiss" aria-label="${L("Hide", "Сховати")}" style="width:28px;height:28px">`
+    + `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`
+    + (S.job.reply ? `<details><summary>${L("What Claude did", "Що зробив Claude")}</summary><p class="reply">${md(S.job.reply)}</p></details>` : "")
+    + `<span class="muted">${L("The product description, rules and models are in the Project tab.", "Опис продукту, правила й моделі — у вкладці «Проєкт».")}</span></div>`;
+}
+// All projects (one per Figma file): which one this file belongs to.
+
+function projectCard(k, mine) {
+  const meta = [k.runs ? pl(k.runs, ["run", "runs"], ["прогін", "прогони", "прогонів"]) : L("no runs yet", "ще без прогонів"), k.last ? `${L("last", "востаннє")} ${shortDate(k.last)}` : ""].filter(Boolean).join(" · ");
+  return `<div class="pcard${mine ? " mine" : ""}"><div class="between"><span class="pname">${esc(k.product)}</span>`
+    + (!k.setup ? `<span class="badge wait">${L("Setup not finished", "Налаштування не завершено")}</span>` : mine ? `<span class="badge ok">${L("This file", "Цей файл")}</span>` : "") + `</div>`
+    + `<span class="row muted" style="gap:6px">${ICON.folder.replace("<svg", '<svg style="width:14px;height:14px;flex:none"')}<span class="ellipsis">${esc(k.file ? L(`File “${k.file}”`, `Файл «${k.file}»`) : L("The file hasn't been opened with the plugin yet", "Файл ще не відкривали з плагіном"))}</span></span>`
+    + `<span class="muted">${esc(SOURCE[k.source] || SOURCE.figma)} · ${esc(meta)}</span></div>`;
+}
+// The project of this file: what it is, its settings (no chat needed — each one is a button), and the other projects.
+
+function viewProject() {
+  const st = S.st;
+  const mine = S.kits.find((k) => k.path === st.kit) || { product: st.product, setup: true, source: st.source };
+  const others = S.kits.filter((k) => k.path !== st.kit);
+  const models = st.models || {};
+  const sel = (role) => `<select class="select sm" data-model="${role}">` + [["", L("Auto", "Авто")], ["opus", "Opus"], ["sonnet", "Sonnet"]]
+    .map(([v, t]) => `<option value="${v}"${(models[role] || "") === v ? " selected" : ""}>${t}</option>`).join("") + `</select>`;
+  const busy = jobRunning();
+  const body = `<div class="sec" style="gap:10px">${projectCard({ ...mine, source: st.library ? "library" : st.source }, true)}`
+    + (st.library ? `<span class="muted">${L(`Library “${esc(st.library)}” is read-only: Second Look never changes it.`, `Бібліотека «${esc(st.library)}» — лише для читання: пайплайн бере з неї й нічого не змінює.`)}</span>` : "") + `</div>`
+    + `<div class="sec" style="gap:8px"><span class="sec-h">${L("Language", "Мова")}</span>`
+    + `<select class="select sm self-start" data-lang aria-label="${L("Language", "Мова")}"><option value="en"${LANG === "en" ? " selected" : ""}>English</option><option value="uk"${LANG === "uk" ? " selected" : ""}>Українська</option></select>`
+    + `<span class="muted">${L("The plugin, and what Claude writes from the next run on: findings, messages, the report.", "Плагін і те, що Claude пише з наступного прогону: знахідки, повідомлення, звіт.")}</span></div>`
+    + `<div class="sec" style="gap:8px"><span class="sec-h">${L("Product description", "Опис продукту")}</span>`
+    + `<textarea class="area" data-set="product" rows="3" placeholder="${L("What to change or add in the description", "Що змінити чи додати в описі")}"></textarea>`
+    + `<button type="button" class="btn2 self-start" data-act="set-product"${busy ? " disabled" : ""}>${L("Update the description", "Оновити опис")}</button></div>`
+    + `<div class="sec" style="gap:8px"><span class="sec-h">${L("Audit rules", "Правила аудиту")}</span>`
+    + `<textarea class="area" data-set="rules" rows="3" placeholder="${L("A new rule or a change, e.g.: “buttons at least 48 px”", "Нове правило або зміна, напр.: «кнопки не менше 48 px»")}"></textarea>`
+    + `<button type="button" class="btn2 self-start" data-act="set-rules"${busy ? " disabled" : ""}>${L("Add a rule", "Додати правило")}</button></div>`
+    + `<div class="sec" style="gap:2px"><span class="sec-h" style="margin-bottom:6px">${L("Models", "Моделі")}</span>`
+    + ROLES.map(([role, label]) => `<div class="toggle"><span>${label}</span>${sel(role)}</div>`).join("")
+    + `<span class="muted" style="margin-top:6px">${L("Auto — picked by your plan: Opus for judgment calls, Sonnet for routine work.", "Авто — за підпискою: Opus там, де треба думати, Sonnet для механічного.")}</span></div>`
+    + `<div class="sec" style="gap:10px"><span class="sec-h">${L("Other projects", "Інші проєкти")}<span class="count zero">${others.length}</span></span>`
+    + (others.length ? others.map((k) => projectCard(k, false)).join("") : `<p class="muted">${L("None yet.", "Поки немає.")}</p>`)
+    + `<span class="muted">${L("To work on another project, open its file in Figma.", "Щоб працювати з іншим проєктом, відкрийте його файл у Figma.")}</span></div>`;
+  // a settings change runs as a Claude step: its progress, question (e.g. «Add these rules?») or answer show on top
+  const live = busy ? `<div class="sec"><div class="box"><span class="chip live">${L("Claude is working", "Claude працює")}</span><span class="sub">${L("Now", "Зараз")}: ${esc((S.job.activity && S.job.activity.length && S.job.activity[S.job.activity.length - 1].text) || L("starting…", "починає…"))}</span></div></div>` : "";
+  const foot = busy ? jobFoot() : asking() ? `<div class="foot"><button type="button" class="primary" data-act="confirm-answer">${L("Confirm", "Підтвердити")}</button></div>` : "";
+  return [live + jobCard() + body, foot];
+}
+
+// ── run ──
+function viewRun() {
+  const st = S.st, p = st.progress, r = run();
+  const board = st.board !== "plugin"
+    ? `<div class="sec" style="flex-direction:row;align-items:center;gap:10px;background:var(--softer)"><p class="sub" style="flex-grow:1">${L(`Triage now happens ${st.board === "file" ? "in a markdown file" : "on a claude.ai board"}. Do it here, in the plugin?`, `Тріаж зараз іде ${st.board === "file" ? "у markdown-файлі" : "на дошці claude.ai"}. Робити його тут, у плагіні?`)}</p>`
+      + `<button type="button" class="btn2" data-act="board">${L("Switch", "Перемкнути")}</button></div>` : "";
+  // A run that was just started from the plugin: its log row is not written yet, so the latest run in the log is the
+  // old (finished) one. Show the new run at step 1, with what Claude does right now.
+  if (!S.history && jobRunning() && S.job.command === "new" && (!p || p.finished || p.nn === S.startedFrom)) return viewStarting(board);
+  // The run Claude just finished (merged or closed): a clear «done» screen first, the home screen after it.
+  if (!S.history && p && p.finished && S.job && S.job.status === "done" && !asking() && S.job.command !== "new") return viewDone(p);
+  // Nothing in progress: the home screen — start a new run, or open an earlier one.
+  if (!S.history && (!p || p.finished) && !jobRunning()) return viewHome(board);
+  const same = r && r.nn === p.nn;
+  const head = same
+    ? `<span class="muted">${esc(runNo(r))} · ${esc(shortDate(r.date))} · ${screensWord(r.screens.length)}</span><h1>${esc(runTitle(r))}</h1>`
+    : `<span class="muted">${esc(runNo(p))}</span><h1>${L("New run", "Новий прогін")} · ${esc(st.product)}</h1>`;
+  const fixCount = same ? r.findings.filter((f) => decOf(f.fid).decision === "approve").length : 0;
+  const declCount = same ? r.findings.filter((f) => decOf(f.fid).decision === "decline").length : 0;
+  const steps = p.phases.map((ph, i) => {
+    const last = i === p.phases.length - 1;
+    const lineCls = ph.status === "done" ? "line done" : "line";
+    const time = ph.minutes == null ? "" : ph.minutes < 1 ? ` · <1 ${L("min", "хв")}` : ` · ${ph.minutes} ${L("min", "хв")}`;
+    if (ph.status === "done") {
+      let meta = WHO[ph.who];
+      if (ph.key === "audit" && same) meta += ` · ${pl(r.findings.length, ["finding", "findings"], ["знахідка", "знахідки", "знахідок"])}`;
+      if (ph.key === "triage" && same) meta += L(` · ${fixCount} to fix, ${declCount} declined`, ` · ${fixCount} виправити, ${declCount} відхилено`);
+      return `<li class="step"><div class="rail"><span class="mark done" role="img" aria-label="${L("done", "готово")}">${ICON.check}</span>${last ? "" : `<span class="${lineCls}"></span>`}</div>`
+        + `<div class="step-body"><span class="step-title">${STEP[ph.key]}</span><span class="muted">${esc(meta + time)}</span></div></li>`;
+    }
+    if (ph.status === "todo") {
+      return `<li class="step todo"><div class="rail"><span class="mark todo"></span>${last ? "" : `<span class="line"></span>`}</div>`
+        + `<div class="step-body"><span>${STEP[ph.key]}</span><span>${WHO[ph.who]}</span></div></li>`;
+    }
+    // current or blocked. Three cases a designer must tell apart at a glance:
+    //   Claude works on it now · it is the designer's step · it is Claude's step, but Claude is not running (stopped)
+    // without a job from the plugin (run from Claude Code, or the bridge restarted) only a fresh log row means «working»
+    const fresh = Date.now() - Date.parse(String(p.last.date || "").replace(" ", "T")) < 20 * 60000;
+    const working = jobRunning() || (ph.status === "current" && ph.who === "claude" && !S.job && fresh);
+    const idle = !working && ph.status === "current" && ph.who === "claude";
+    const mark = ph.status === "blocked" ? `<span class="mark blocked" role="img" aria-label="${L("stopped", "зупинено")}">!</span>`
+      : working ? `<span class="mark work" role="img" aria-label="${L("in progress", "виконується")}">${ICON.spin}</span>` : `<span class="mark current"></span>`;
+    const chip = ph.status === "blocked" ? `<span class="chip stop">${L("Stopped", "Зупинено")}</span>` : working ? `<span class="chip live">${L("Claude is working", "Claude працює")}</span>`
+      : idle ? `<span class="chip wait">${L("Claude stopped", "Claude зупинився")}</span>` : `<span class="chip">${L("Your step", "Ваш крок")}</span>`;
+    return `<li class="step now" aria-current="step"><div class="rail">${mark}${last ? "" : `<span class="line"></span>`}</div>`
+      + `<div class="step-body"><div class="between"><span class="step-title">${STEP[ph.key]}</span>${chip}</div>${stepBox(ph, p, same)}</div></li>`;
+  }).join("");
+  const back = S.history ? `<div class="fnav"><button type="button" class="back-link" data-act="history-back">${ICON.left}${L("All runs", "Усі прогони")}</button></div>` : "";
+  const foot = S.history ? `<div class="foot"><button type="button" class="primary" data-tab="report">${L("Create report", "Створити звіт")}</button></div>` : runFoot(p, same);
+  return [back + board + `<div class="sec">${head}</div><ol class="steps" aria-label="${L("Run steps", "Етапи прогону")}">${steps}</ol>` + (S.history ? "" : jobCard()), foot];
+}
+// Home: no run in progress. One clear action, and the earlier runs below it.
+function viewHome(board) {
+  const st = S.st;
+  const runs = (st.runs || []).slice().reverse();
+  const sel = S.selection, max = st.plan === "max" ? 5 : 3;
+  const word = wordFor(sel.length, ["screen", "screens"], ["екран", "екрани", "екранів"]);
+  const hero = `<div class="sec" style="gap:6px;padding-top:18px"><h1 style="font-size:17px">${L("New run", "Новий прогін")}</h1>`
+    + `<p class="sub" style="font-size:13px">${L(`Select 1–${max} screens on the canvas (Shift + click).`, `Виділіть на полотні 1–${max} екрани (Shift + клік).`)}</p></div>`;
+  const picked = `<div class="sec" style="gap:10px"><span class="sec-h">${L("Selected", "Вибрано")}<span class="count${sel.length ? "" : " zero"}">${sel.length}</span></span>`
+    + (sel.length ? `<ul class="sel-list">${sel.map((s) => `<li>${ICON.screen}<span class="ellipsis">${esc(s.name)}</span></li>`).join("")}</ul>`
+      : `<p class="muted" style="font-size:13px">${L("Nothing selected", "Нічого не виділено")}</p>`)
+    + (sel.length > max ? `<p class="muted">${L(`More than ${max} — Claude will ask which to take.`, `Більше ${max} — Claude спитає, які взяти.`)}</p>` : "") + `</div>`;
+  const hist = runs.length
+    ? `<div class="sec" style="gap:0;padding-bottom:6px"><span class="sec-h" style="margin-bottom:4px">${ICON.history}${L("Previous runs", "Попередні прогони")}</span>`
+      + runs.map((x) => `<button type="button" class="item" data-history="${esc(x.nn)}" style="padding-left:0;padding-right:0">`
+        + `<span class="txt"><span class="t">${esc(runTitle(x))}</span><span class="muted">${esc([runNo(x), shortDate(x.date), x.screens ? screensWord(x.screens) : ""].filter(Boolean).join(" · "))}</span></span>`
+        + (OUTCOME[x.outcome] ? `<span class="badge ${OUTCOME[x.outcome][1]}">${OUTCOME[x.outcome][0]}</span>` : "") + `${ICON.chev}</button>`).join("")
+      + `</div>` : "";
+  const foot = jobRunning() ? jobFoot()
+    : asking() ? `<div class="foot"><button type="button" class="primary" data-act="confirm-answer">${L("Confirm", "Підтвердити")}</button></div>`
+    : `<div class="foot"><button type="button" class="primary" data-act="start"${sel.length ? "" : " disabled"}>${sel.length ? `${L("Start run", "Почати прогін")} · ${sel.length} ${word}` : L("Select screens to start", "Виділіть екрани, щоб почати")}</button></div>`;
+  const justSetUp = S.job && S.job.command === "setup" && S.job.status === "done" && !asking();
+  return [board + (justSetUp ? setupDone() : jobCard()) + hero + picked + hist, foot];
+}
+// Done: one look says it is over and how it went; Claude's own words are one click away.
+function viewDone(p) {
+  const r = run(), same = r && r.nn === p.nn;
+  const merged = /MERGED/.test(p.last.stage || "");
+  const count = (d) => (same ? r.findings.filter((f) => decOf(f.fid).decision === d).length : 0);
+  const fixed = count("approve"), declined = count("decline"), deferred = count("defer");
+  const stat = (n, label) => `<div class="stat"><b>${n}</b><span class="muted">${label}</span></div>`;
+  const stats = same ? `<div class="stats">${stat(fixed, L("fixed", "виправлено"))}${stat(declined, L("declined", "відхилено"))}${deferred ? stat(deferred, L("deferred", "відкладено")) : ""}</div>` : "";
+  const what = same ? `${esc(r.flow || S.st.product)} · ${screensWord(r.screens.length)}` : esc(S.st.product);
+  const body = `<div class="finish">`
+    + `<span class="done-mark">${ICON.bigCheck}</span>`
+    + `<h1>${L(`${esc(runNo(p))} finished`, `${esc(runNo(p))} завершено`)}</h1>`
+    + `<p class="sub">${merged ? L("The changes are in the original and checked. The working copy has been removed.", "Правки внесено в оригінал і перевірено. Робочу копію прибрано.") : L("The run was closed without changing the original.", "Прогін закрито без змін в оригіналі.")}</p>`
+    + `<span class="muted">${what}</span>${stats}</div>`
+    + (S.job.reply ? `<details class="sec"><summary>${L("What Claude said", "Що сказав Claude")}</summary><p class="reply">${md(S.job.reply)}</p></details>` : "");
+  const foot = `<div class="foot"><button type="button" class="primary" data-tab="report">${L("Create report", "Створити звіт")}</button>`
+    + `<button type="button" class="secondary" data-act="new-run">${L("Start a new run", "Почати новий прогін")}</button></div>`;
+  return [body, foot];
+}
+// The run just started: step 1 runs, the rest waits.
+function viewStarting(board) {
+  const names = S.startedScreens || [];
+  const word = wordFor(names.length, ["screen", "screens"], ["екран", "екрани", "екранів"]);
+  const a = S.job.activity && S.job.activity.length ? S.job.activity[S.job.activity.length - 1].text : L("preparing the run…", "готує прогін…");
+  const rest = ["copy", "triage", "edits", "verify", "review", "merge"];
+  const owner = { copy: "claude", triage: "you", edits: "claude", verify: "claude", review: "you", merge: "claude" };
+  const steps = `<li class="step now" aria-current="step"><div class="rail"><span class="mark work" role="img" aria-label="${L("in progress", "виконується")}">${ICON.spin}</span><span class="line"></span></div>`
+    + `<div class="step-body"><div class="between"><span class="step-title">${STEP.audit}</span><span class="chip live">${L("Claude is working", "Claude працює")}</span></div>`
+    + `<div class="box"><span class="sub">${L("Now", "Зараз")}: ${esc(a)}</span><span class="muted">${etaText("audit", S.job.startedAt)}</span></div></div></li>`
+    + rest.map((k, i) => `<li class="step todo"><div class="rail"><span class="mark todo"></span>${i === rest.length - 1 ? "" : `<span class="line"></span>`}</div>`
+      + `<div class="step-body"><span>${STEP[k]}</span><span>${WHO[owner[k]]}</span></div></li>`).join("");
+  const head = `<span class="muted">${L("New run", "Новий прогін")}${names.length ? ` · ${names.length} ${word}` : ""}</span><h1>${esc(names.join(", ") || S.st.product)}</h1>`;
+  return [board + `<div class="sec">${head}</div><ol class="steps" aria-label="${L("Run steps", "Етапи прогону")}">${steps}</ol>`, jobFoot()];
+}
+// The button under the steps: what the designer can do next, or how to stop Claude.
+function runFoot(p, same) {
+  const r = run();
+  const btn = (act, label, cls = "primary") => `<button type="button" class="${cls}" data-act="${act}">${label}</button>`;
+  if (jobRunning()) return jobFoot();
+  if (S.job && S.job.options && S.job.options.length && S.job.status === "done") return `<div class="foot">${btn("confirm-answer", L("Confirm", "Підтвердити"))}</div>`;
+  const cur = p.phases.find((x) => x.status === "current" || x.status === "blocked");
+  if (p.finished) return `<div class="foot"><button type="button" class="primary" data-tab="report">${L("Create report", "Створити звіт")}</button>${btn("new-run", L("Start a new run", "Почати новий прогін"), "secondary")}</div>`;
+  if (!cur) return "";
+  if (cur.status === "blocked") return `<div class="foot">${btn("continue", L("Try again", "Спробувати знову"))}</div>`;
+  if (cur.key === "triage" && same && r.status === "open") return `<div class="foot"><button type="button" class="primary" data-tab="triage">${decided() ? L("Continue triage", "Продовжити тріаж") : L("Start triage", "Почати тріаж")}</button></div>`;
+  if (cur.key === "triage") return stuck() ? `<div class="foot">${btn("continue", L("Resume run", "Продовжити прогін"))}</div>`
+    : `<div class="foot"><span class="hint">${L("Claude is starting the edits…", "Claude починає правки…")}</span></div>`;
+  if (cur.key === "review") return `<div class="foot">${btn("merge", L("Merge into the original", "Злити в оригінал"))}</div>`;
+  const fresh = Date.now() - Date.parse(String(p.last.date || "").replace(" ", "T")) < 20 * 60000;
+  if (!S.job && fresh) return `<div class="foot"><span class="hint">${L("Claude is working on this step in Claude Code.", "Claude працює над цим кроком у Claude Code.")}</span></div>`;
+  return `<div class="foot">${btn("continue", L("Resume run", "Продовжити прогін"))}</div>`;
+}
+function jobFoot() {
+  return `<div class="foot"><span class="hint">${L("Don't close the plugin — you can minimize it (—).", "Не закривайте плагін — його можна згорнути (—).")}</span>`
+    + `<button type="button" class="secondary danger" data-act="stop">${L("Stop", "Зупинити")}</button></div>`;
+}
+// Claude's last message (a question with choices, the end of a step, or an error) under the steps.
+function jobCard() {
+  const j = S.job;
+  if (!j || j.status === "running") return "";
+  const failed = j.status === "failed", stopped = j.status === "stopped", limit = j.status === "limit";
+  const text = stopped ? L("Stopped. Nothing done so far is lost — “Resume run” picks up where it left off.", "Зупинено. Те, що вже зроблено, лишилося; «Продовжити прогін» почне з того ж місця.")
+    : limit ? L(`You've reached your Claude usage limit${j.limit && j.limit.resets ? ` — it resets ${j.limit.resets}` : ""}. Nothing is lost: press “Resume run” then.`, `Закінчився ліміт вашої підписки Claude${j.limit && j.limit.resets ? ` — він оновиться ${j.limit.resets}` : ""}. Нічого не втрачено: тоді натисніть «Продовжити прогін».`)
+    : (j.error && failed ? j.error : j.reply);
+  const asks = !!(j.options && j.options.length && j.status === "done");
+  let h = `<div class="sec" style="gap:8px"><div class="between"><span style="font-weight:600">${failed ? L("Claude couldn't continue", "Claude не зміг продовжити") : limit ? L("Usage limit", "Ліміт Claude") : asks ? L("Claude asks", "Claude питає") : "Claude"}</span>`
+    + `<button type="button" class="icon-btn" data-act="dismiss" aria-label="${L("Hide the message", "Сховати повідомлення")}" style="width:28px;height:28px">`
+    + `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`
+    + replyText(text || L("Done.", "Готово."), failed);
+  // technical detail only when it explains a failure; on a normal step it only confuses
+  if (failed && j.denied && j.denied.length) h += `<p class="muted">${L("Details: Claude wasn't allowed to use", "Технічно: Claude не мав дозволу на")} ${esc([...new Set(j.denied)].join(", "))}.</p>`;
+  if (asks) {
+    // a radio group: choosing only selects (the recommended one is selected from the start); «Підтвердити» below sends
+    if (S.pickFor !== j.id) { S.pickFor = j.id; S.pick = 0; }
+    h += `<div class="choices" role="radiogroup" aria-label="${L("Answer", "Відповідь")}">` + j.options.map((o, i) => {
+      const on = S.pick === i;
+      return `<div class="choice${on ? " on" : ""}"><button type="button" role="radio" aria-checked="${on}" data-pick="${i}"><span class="radio"></span><b>${esc(o)}</b>${i === 0 ? `<span class="muted">${L("recommended", "рекомендовано")}</span>` : ""}</button></div>`;
+    }).join("") + `</div>`;
+    const own = S.pick === -1;
+    h += `<div class="choice${own ? " on" : ""}"><label class="own"><span class="radio"></span>`
+      + `<input data-own-answer aria-label="${L("Your own answer", "Своя відповідь")}" placeholder="${L("Other — write your own answer", "Інше — напишіть свою відповідь")}" value="${esc(S.own || "")}"></label></div>`;
+  }
+  return h + `</div>`;
+}
+// A long reply is folded to its first lines: the point first, the details on demand.
+function replyText(text, failed) {
+  const long = text.length > 260 || text.split("\n").length > 4;
+  const open = !!S.job && S.replyOpenFor === S.job.id;
+  const cls = `reply${failed ? " err" : ""}${long && !open ? " folded" : ""}`;
+  return `<p class="${cls}">${md(text)}</p>`
+    + (long ? `<button type="button" class="link" data-act="reply-more">${open ? L("Collapse", "Згорнути") : L("Show all", "Показати все")}</button>` : "");
+}
+function stepBox(ph, p, same) {
+  const r = run();
+  // Claude runs a step from the plugin now: its latest action, live
+  if (jobRunning()) {
+    const a = S.job.activity && S.job.activity.length ? S.job.activity[S.job.activity.length - 1].text : L("starting…", "починає…");
+    return `<div class="box"><span class="sub">${L("Now", "Зараз")}: ${esc(a)}</span><span class="muted">${etaText(ph.key, stepStart(ph))}</span></div>`;
+  }
+  // Claude's step, but Claude is not working on it: say why (when known) and what the button does
+  if (ph.status === "current" && ph.who === "claude") {
+    const fresh = Date.now() - Date.parse(String(p.last.date || "").replace(" ", "T")) < 20 * 60000;
+    if (!S.job && fresh) {
+      const at = /(\d{2}:\d{2})\s*$/.exec(p.last.date || "");
+      return `<div class="box"><span class="sub">${L("Now", "Зараз")}: ${esc(String(p.last.what || "").slice(0, 160))}</span>${at ? `<span class="muted">${L("updated", "оновлено")} ${at[1]}</span>` : ""}</div>`;
+    }
+    const limit = S.job && S.job.status === "limit";
+    return `<div class="box"><span style="font-weight:500">${limit ? L("You've reached your Claude usage limit.", "Закінчився ліміт підписки Claude.") : L("Claude isn't working on this step right now.", "Claude зараз не працює над цим кроком.")}</span>`
+      + (limit ? `<span class="sub">${L(`Everything done so far is saved. You can continue${S.job.limit && S.job.limit.resets ? ` after ${esc(S.job.limit.resets)}` : " when the limit resets"}.`, `Усе, що вже зроблено, збережено. Продовжити можна${S.job.limit && S.job.limit.resets ? ` після ${esc(S.job.limit.resets)}` : ", коли ліміт оновиться"}.`)}</span>`
+        : `<span class="sub">${L("Last event", "Остання подія")}: ${esc(String(p.last.what || "").slice(0, 200))}</span>`)
+      + `<span class="sub">${L("“Resume run” picks up from here.", "«Продовжити прогін» почне з цього ж місця.")}</span></div>`;
+  }
+  if (ph.status === "blocked") return `<div class="box"><span>${esc(p.last.what)}</span>${p.last.next ? `<span class="sub">${L("What's next", "Що далі")}: ${esc(p.last.next)}</span>` : ""}</div>`;
+  if (ph.key === "triage" && same) {
+    if (r.status !== "open") return `<div class="box"><span>${stuck() ? L("Decisions sent, but the edits didn't start — press “Resume run”.", "Рішення надіслано. Правки не стартували — натисніть «Продовжити прогін».") : L("Decisions sent — Claude is starting the edits.", "Рішення надіслано — Claude починає правки.")}</span></div>`;
+    const all = total(), done = decided();
+    const serious = needed().filter((f) => f.sev >= 3 && !decOf(f.fid).decision).length;
+    return `<div class="box"><span>${L("Decide what to fix. Claude does the rest.", "Вирішіть, що виправляти. Усе інше Claude зробить сам.")}</span>`
+      + `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${all}" aria-valuenow="${done}"><i style="width:${all ? Math.round(done / all * 100) : 100}%"></i></div>`
+      + `<span class="sub">${L("Decided", "Вирішено")} ${done} ${L("of", "з")} ${all}${serious ? ` · ${L("serious ones undecided", "серйозних без рішення")}: ${serious}` : ""}</span></div>`;
+  }
+  if (ph.key === "review") {
+    return `<div class="box"><span>${L("Review the working copy in the file. If it looks good, press “Merge into the original”.", "Перегляньте робочу копію у файлі. Усе добре — натисніть «Злити в оригінал».")}</span>`
+      + `<label class="field"><span class="label">${L("Want changes? Describe them — Claude will update the copy", "Щось змінити? Опишіть — Claude внесе в копію")}</span>`
+      + `<textarea data-change rows="2" placeholder="${L("E.g.: make the amounts bigger on Confirm", "Напр.: на Confirm зробити суми більшими")}"></textarea></label>`
+      + `<button type="button" class="btn2" data-act="change" style="align-self:flex-start">${L("Send to Claude", "Надіслати Claude")}</button></div>`;
+  }
+  if (ph.who === "you") return `<div class="box"><span>${esc(p.last.waiting || p.last.next || p.last.what)}</span></div>`;
+  const what = String(p.last.what || "");
+  const at = /(\d{2}:\d{2})\s*$/.exec(p.last.date || "");
+  return `<div class="box"><span class="sub">${L("Now", "Зараз")}: ${esc(what.length > 160 ? what.slice(0, 157) + "…" : what)}</span>${at ? `<span class="muted">${L("updated", "оновлено")} ${at[1]}</span>` : ""}</div>`;
+}
+
+// ── triage ──
+function filtersHtml() {
+  const r = triageRun();
+  const order = [...(r.screenNames || []), L("Other", "Інше")];
+  const groups = [...new Set(r.findings.map(groupName))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  const all = total(), done = decided();
+  return `<div class="filters"><div class="between">`
+    + `<select class="select" data-act="screen" aria-label="${L("Screen", "Екран")}"><option value="all">${L("All screens", "Усі екрани")}</option>${groups.map((g) => `<option value="${esc(g)}"${S.screen === g ? " selected" : ""}>${esc(g)}</option>`).join("")}</select>`
+    + `<button type="button" class="check" role="checkbox" aria-checked="${S.onlyOpen}" data-act="only"><span class="cbox">${ICON.filter}</span>${L("Undecided only", "Лише нерозглянуті")}</button></div>`
+    + `<div class="row" style="flex-direction:column;align-items:stretch;gap:6px"><div class="between"><span class="sub">${L("Decided", "Вирішено")}</span><span>${done} ${L("of", "з")} ${all}</span></div>`
+    + `<div class="bar"><i style="width:${all ? Math.round(done / all * 100) : 100}%"></i></div></div></div>`;
+}
+function listHtml(current) {
+  let h = "", g = null;
+  const list = visible();
+  if (!list.length) return `<div class="empty"><p>${S.onlyOpen ? L("All findings already have a decision.", "Усі знахідки вже мають рішення.") : L("No findings.", "Немає знахідок.")}</p></div>`;
+  for (const f of list) {
+    const gn = listGroup(f);
+    if (gn !== g) {
+      g = gn;
+      const idea = gn === IDEAS();
+      h += `<div class="group${idea ? " ideas" : ""}">${idea ? ICON.idea : ICON.screen}${esc(gn)}<span>· ${list.filter((x) => listGroup(x) === gn).length}</span></div>`;
+    }
+    const d = decOf(f.fid).decision;
+    const n = screensOf(f).length;
+    const meta = [f.fid, f.group === "UI-P" ? L("suggestion", "пропозиція") : "", n > 1 ? L(`+${n - 1} more ${n - 1 === 1 ? "screen" : "screens"}`, `ще на ${n - 1} ${n - 1 === 1 ? "екрані" : "екранах"}`) : ""].filter(Boolean).join(" · ");
+    const right = d ? `<span class="${DEC_CLS[d]}">${DEC[d].list}</span>` : ICON.chev;
+    h += `<button type="button" class="item" data-fid="${esc(f.fid)}"${current === f.fid ? ' aria-current="true"' : ""}>`
+      + `<span class="dot ${f.group === "UI-P" ? "ring" : "s" + f.sev}" title="${f.group === "UI-P" ? L("Suggestion", "Пропозиція") : SEV[f.sev] || ""}"></span><span class="txt"><span class="t">${esc(f.title)}</span>`
+      + `<span class="muted">${esc(meta)}</span></span>${right}</button>`;
+  }
+  return h;
+}
+function triageFoot() {
+  const r = triageRun();
+  if (r.status === "submitted") {
+    return jobRunning() ? `<div class="foot"><span class="hint">${L("Claude is making the edits — see the progress in the Run tab.", "Claude вносить правки — хід видно у вкладці «Прогін».")}</span></div>`
+      : stuck() ? `<div class="foot"><span class="hint">${L("Triage sent, the edits didn't start.", "Тріаж надіслано, правки не стартували.")}</span><button type="button" class="primary" data-act="continue">${L("Resume run", "Продовжити прогін")}</button></div>`
+      : `<div class="foot"><span class="hint">${L("Triage sent — Claude is starting the edits.", "Тріаж надіслано — Claude починає правки.")}</span></div>`;
+  }
+  if (r.status === "taken") return `<div class="foot"><span class="hint">${L("Triage is closed — decisions are view-only.", "Тріаж закрито — рішення лише для перегляду.")}</span></div>`;
+  const left = total() - decided();                                                   // what the counter shows
+  const must = needed().filter((f) => !decOf(f.fid).decision).length;                 // what blocks the finish
+  const hint = !left ? L("All findings decided", "Усі знахідки мають рішення")
+    : !must ? L(`${left} ${left === 1 ? "suggestion" : "suggestions"} left — optional`, `Лишились ${left} ${left === 1 ? "пропозиція" : left < 5 ? "пропозиції" : "пропозицій"} — їх можна не вирішувати`)
+    : L(`${left} left to decide`, `Ще ${left} без рішення`);
+  const cls = S.mode === "wide" ? "foot split" : "foot";
+  if (S.mode === "wide") {
+    // wide: the list is on the left, so the step forward sits here, next to the finish
+    const list = visible(), i = list.findIndex((f) => f.fid === S.finding);
+    const hasNext = i >= 0 && i < list.length - 1;
+    return `<div class="${cls}"><span class="muted">${hint}</span>`
+      + `<button type="button" class="${must ? "primary" : "secondary"} w-auto" data-act="next"${hasNext ? "" : " disabled"}>${L("Next finding", "Наступна знахідка")}</button>`
+      + `<button type="button" class="${must ? "secondary" : "primary"} w-auto" data-act="finish"${must ? " disabled" : ""}>${L("Finish triage", "Завершити тріаж")}</button></div>`;
+  }
+  return `<div class="${cls}" style="border-top:1px solid var(--line)"><span class="hint">${hint}</span>`
+    + `<button type="button" class="primary" data-act="finish"${must ? " disabled" : ""}>${L("Finish triage", "Завершити тріаж")}</button></div>`;
+}
+function viewTriage() {
+  if (!triageRun()) {
+    const working = jobRunning() || (S.st.progress && !S.st.progress.finished);
+    return [`<div class="empty">${ICON.folder}<h1>${L("No findings yet", "Знахідок ще немає")}</h1><p>${working ? L("They'll appear here as soon as Claude finishes the audit.", "Вони з'являться тут, щойно Claude завершить аудит.") : L("Start a run on the Run tab.", "Почніть прогін на вкладці «Прогін».")}</p></div>`, ""];
+  }
+  return [filtersHtml() + listHtml(null), triageFoot()];
+}
+function viewWide() {
+  const list = visible();
+  const fid = S.finding && run().findings.some((f) => f.fid === S.finding) ? S.finding : (list[0] && list[0].fid);
+  S.finding = fid || null;   // the shown finding is the selected one: decisions and «Show» act on it
+  const [detail] = fid ? viewFinding(fid, true) : [`<div class="empty"><p>${L("Select a finding on the left.", "Оберіть знахідку зліва.")}</p></div>`];
+  return [`<div class="panes"><aside class="pane-list" aria-label="${L("Findings", "Знахідки")}">${filtersHtml()}<div class="scroll">${listHtml(fid)}</div></aside>`
+    + `<main class="pane-detail">${detail}</main></div>`, triageFoot()];
+}
+
+// ── finding ──
+function viewFinding(fid, wide) {
+  const r = run(), f = r && r.findings.find((x) => x.fid === fid);
+  if (!f) { S.finding = null; return viewTriage(); }
+  const d = decOf(fid), ro = r.status !== "open";
+  const n = screensOf(f).length;
+  const where = n > 1 ? screensWord(n) : (f.frame || "");
+  const meta = [f.fid, f.group === "UI-P" ? L("suggestion", "пропозиція") : "", where].filter(Boolean).join(" · ");
+  let nav = "";
+  if (wide) {
+    const list = visible(), i = list.findIndex((x) => x.fid === fid);
+    nav = `<div class="fnav" style="padding-left:20px"><span class="row muted" style="flex-grow:1"><span class="dot ${f.group === "UI-P" ? "ring" : "s" + f.sev}"></span>${esc(meta)}</span>`
+      + `<span class="muted" style="margin-right:4px">${i + 1} ${L("of", "з")} ${list.length}</span>`
+      + `<button type="button" class="icon-btn" data-act="prev" aria-label="${L("Previous finding", "Попередня знахідка")}"${i <= 0 ? " disabled" : ""}>${ICON.left}</button>`
+      + `<button type="button" class="icon-btn" data-act="next" aria-label="${L("Next finding", "Наступна знахідка")}"${i >= list.length - 1 ? " disabled" : ""}>${ICON.right}</button></div>`;
+  }
+  const ideaNote = isIdea(f) ? `<div class="idea-note">${ICON.idea}<div><b>${L("A suggestion, not a problem", "Пропозиція, а не помилка")}</b><span>${L("An idea to make the design better. Accept it, decline it or simply skip it.", "Ідея, як зробити краще. Можна прийняти, відхилити або просто пропустити.")}</span></div></div>` : "";
+  const head = `<div class="sec">${ideaNote}${wide ? "" : `<div class="row muted"><span class="dot ${f.group === "UI-P" ? "ring" : "s" + f.sev}" title="${f.group === "UI-P" ? L("Suggestion", "Пропозиція") : SEV[f.sev] || ""}"></span>${esc(meta)}</div>`}<h1>${esc(f.title)}</h1></div>`;
+  const problem = f.group === "UI-P" ? (f.element || f.seen) : (f.seen || f.why);
+  const nodes = f.nodes || [];
+  const label = nodes.length ? nodes[0].label + (nodes.length > 1 ? ` +${nodes.length - 1}` : "") : L("no layer linked", "не прив'язано до шарів");
+  const texts = `<div style="display:flex;flex-direction:column;gap:3px"><span class="label">${f.group === "UI-P" ? L("Now", "Що зараз") : L("Problem", "Проблема")}</span><p>${esc(problem)}</p></div>`
+    + `<div style="display:flex;flex-direction:column;gap:3px"><span class="label">${f.group === "UI-P" ? L("Suggestion", "Пропозиція") : L("Suggested fix", "Пропозиція")}</span><p>${esc(f.proposal)}</p></div>`;
+  const body = `<div class="sec" style="gap:10px">${wide ? `<div class="two">${texts}</div>` : texts}`
+    + `<div class="between" style="padding:8px 0 0;border-top:1px dashed var(--line2)"><span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="label">${L("On the canvas", "Елемент на макеті")}</span>`
+    + `<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" class="${nodes.length ? "" : "muted"}">${esc(label)}</span></span>`
+    + `<button type="button" class="btn-show" data-act="show"${nodes.length ? "" : " disabled"}>${ICON.eye}${L("Show on the canvas", "Показати на макеті")}</button></div></div>`;
+  const choices = ["approve", "decline", "defer"].map((k) => {
+    const on = d.decision === k;
+    return `<div class="choice${on ? " on" : ""}"><button type="button" role="radio" aria-checked="${on}" data-dec="${k}"${ro ? " disabled" : ""}>`
+      + `<span class="radio"></span><b>${DEC[k].name}</b><span class="muted">${DEC[k].hint}</span></button>`
+      + (on ? `<label><span class="label">${DEC[k].field}</span><input data-reason value="${esc(d.reason || "")}"${ro ? " readonly" : ""}></label>` : "")
+      + `</div>`;
+  }).join("");
+  const decision = `<div class="sec" style="gap:8px"><span id="dq" style="font-weight:600">${L("What do we do with this finding?", "Що робимо з цією знахідкою?")}</span>`
+    + `<div class="choices" role="radiogroup" aria-labelledby="dq">${choices}</div>`
+    + `</div>`;
+  const foot = wide ? "" : `<div class="foot"><button type="button" class="primary" data-act="next-or-list">${L("Next finding", "Наступна знахідка")}</button></div>`;
+  return [nav + head + body + decision, foot];
+}
+
+// ── report ──
+function viewReport() {
+  const r = run();
+  if (!r) return [`<div class="empty"><p>${L("The report will appear after the first run.", "Звіт з'явиться після першого прогону.")}</p></div>`, ""];
+  const rest = r.findings.filter((f) => ["decline", "defer"].includes(decOf(f.fid).decision)).length;
+  const t = (key, label, count, disabled) => `<div class="toggle"><span${disabled ? ' class="muted"' : ""}>${label}${count != null ? ` <span class="muted">· ${count}</span>` : ""}</span>`
+    + `<button type="button" class="switch" role="switch" aria-label="${esc(label)}" aria-checked="${!disabled && S.parts[key]}" data-part="${key}"${disabled ? " disabled" : ""}><i></i></button></div>`;
+  const body = `<div class="sec"><span class="muted">${esc(runNo(r))}</span><h1>${L("Report", "Звіт")} · ${esc(runTitle(r))}</h1><p class="sub">${L(`A page “Second Look · Report ${esc(runNo(r))}” will appear in the file. The designs don't change.`, `У файлі з'явиться сторінка «Second Look · Звіт ${esc(runNo(r))}». Макети не змінюються.`)}</p></div>`
+    + `<div class="sec" style="gap:0"><span style="font-weight:600;margin-bottom:6px">${L("What goes in", "Що увійде")}</span>`
+    + t("cover", L("Cover with key numbers", "Обкладинка з цифрами")) + t("screens", L("Screens: before, after and changes", "Екрани: до, після і зміни"), r.screens.length)
+    + t("notFixed", L("Not fixed", "Що не виправляли"), rest, !rest) + t("needs", L("Needed in the library", "Потрібно в бібліотеці")) + t("problems", L("New issues after the edits", "Нові проблеми після правок")) + `</div>`
+    + `<div class="sec" style="flex-direction:row;align-items:flex-start;gap:8px;color:var(--sub)">${ICON.info}<p>${L("Each sheet is its own frame. PDF: select the report's frames → File → Export frames to PDF.", "Кожен аркуш — окремий фрейм. PDF: виділіть фрейми звіту → File → Export frames to PDF.")}</p></div>`;
+  return [body, `<div class="foot"><button type="button" class="primary" data-act="report"${S.building ? " disabled" : ""}>${S.building ? L("Creating the page…", "Створюю сторінку…") : L("Create report", "Створити звіт")}</button></div>`];
+}
+
+// ── actions ───────────────────────────────────────────────────────────────
+function decide(fid, decision, reason) {
+  const r = run(); if (!r || r.status !== "open") return;
+  r.decisions[fid] = { decision, reason, source: "plugin" };   // shown at once; the bridge confirms with kit:state
+  send({ type: "kit:decide", run: r.nn, fid, decision, reason });
+}
+function step(dir) {
+  const list = visible(), i = list.findIndex((f) => f.fid === S.finding);
+  const next = list[i + dir];
+  if (next) { S.finding = next.fid; render(true); }
+  else if (dir > 0 && S.mode !== "wide") { S.finding = null; note(L("That was the last finding in the list.", "Це була остання знахідка в списку.")); render(true); }
+}
+function showFinding() {
+  const f = run() && run().findings.find((x) => x.fid === S.finding);
+  if (f && f.nodes && f.nodes.length) toCode({ type: "focus", fid: f.fid, ids: f.nodes.map((n) => n.id) });
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b || b.disabled) return;
+  const act = b.dataset.act;
+  if (b.dataset.tab) { S.tab = b.dataset.tab; S.finding = null; S.newRun = false; render(true); return; }
+  if (b.dataset.kit) { send({ type: "kit:pick", kit: b.dataset.kit }); return; }
+  // connecting this file: a new project, or the file of an existing one
+  if (b.dataset.connect) { S.connectPick = b.dataset.connect; render(true); return; }
+  if (act === "connect-next") {
+    const pick = S.connectPick || "new";
+    if (pick === "new") S.wiz = { step: 0, link: "", name: String(S.file || "").replace(/\s*\(.*\)\s*$/, ""), product: "", source: "figma", ref: "" };
+    else S.bind = pick;
+    render(true); return;
+  }
+  if (b.dataset.wsrc) { S.wiz.source = b.dataset.wsrc; S.wiz.ref = ""; render(true); return; }
+  if (act === "wiz-back") { if (S.wiz.step > 0) S.wiz.step--; else S.wiz = null; render(true); return; }
+  if (b.dataset.wcag) { S.wiz.wcag = b.dataset.wcag; render(true); return; }
+  if (act === "wiz-next") {
+    const w = S.wiz;
+    if (w.step === 2 && w.source !== "figma" && !w.ref.trim()) { note(w.source === "storybook" ? L("Paste the link to Storybook.", "Вставте посилання на Storybook.") : w.source === "library" ? L("Paste the link to the library file.", "Вставте посилання на файл бібліотеки.") : L("Give the path to the tokens file.", "Вкажіть шлях до файлу токенів."), true); return; }
+    if (w.step === 2 && w.source === "library" && !/figma\.com\/(design|file)\/[0-9a-zA-Z]{22,}/.test(w.ref)) { note(L("That's not a link to a Figma file: open the library → Share → Copy link.", "Це не посилання на файл Figma: відкрийте бібліотеку → Share → Copy link."), true); return; }
+    if (w.step === 0 && !/figma\.com\/(design|file)\/[0-9a-zA-Z]{22,}/.test(w.link)) { note(L("Paste the link to this file: Share → Copy link.", "Вставте посилання на цей файл: Share → Copy link."), true); return; }
+    if (w.step === 0 && !w.name.trim()) { note(L("Name the project.", "Назвіть проєкт."), true); return; }
+    w.step++; render(true); return;
+  }
+  if (act === "wiz-create") {
+    const w = S.wiz;
+    if (w.source !== "figma" && !w.ref.trim()) { note(w.source === "storybook" ? L("Paste the link to Storybook.", "Вставте посилання на Storybook.") : w.source === "library" ? L("Paste the link to the library file.", "Вставте посилання на файл бібліотеки.") : L("Give the path to the tokens file.", "Вкажіть шлях до файлу токенів."), true); return; }
+    if (w.source === "library" && !/figma\.com\/(design|file)\/[0-9a-zA-Z]{22,}/.test(w.ref)) { note(L("That's not a link to a Figma file: open the library → Share → Copy link.", "Це не посилання на файл Figma: відкрийте бібліотеку → Share → Copy link."), true); return; }
+    send({ type: "project:create", name: w.name.trim(), link: w.link.trim(), product: w.product.trim(), source: w.source, sourceRef: w.ref.trim(),
+           wcag: w.wcag || "AA", teamRules: String(w.teamRules || "").trim(), lang: LANG });
+    return;
+  }
+  if (act === "bind") {
+    const i = document.querySelector("[data-bind-link]"), link = i ? i.value.trim() : "";
+    if (!link) { if (i) i.focus(); return; }
+    send({ type: "kit:pick", kit: S.bind, link }); return;
+  }
+  if (act === "bind-back") { S.bind = null; render(true); return; }
+  if (act === "setup") { send({ type: "job:start", action: "setup" }); return; }
+  if (act === "free-answer") {
+    const t = document.querySelector("[data-free-answer]"), text = t ? t.value.trim() : "";
+    if (!text) { if (t) t.focus(); return; }
+    send({ type: "job:answer", text }); return;
+  }
+  if (act === "projects") { S.tab = "project"; render(true); return; }
+  if (act === "set-product" || act === "set-rules") {
+    const kind = act === "set-product" ? "product" : "rules";
+    const t = document.querySelector(`[data-set=${kind}]`), text = t ? t.value.trim() : "";
+    if (!text) { if (t) t.focus(); return; }
+    if (send({ type: "job:start", action: kind, text })) { t.value = ""; note(kind === "product" ? L("Claude is updating the product description…", "Claude оновлює опис продукту…") : L("Claude is adding the rule…", "Claude додає правило…")); }
+    return;
+  }
+  if (b.dataset.fid) { S.finding = b.dataset.fid; render(true); return; }
+  if (b.dataset.dec) {
+    const d = decOf(S.finding);
+    // the comment field opens in the chosen card but does not take the focus: «Next» stays one click away
+    decide(S.finding, d.decision === b.dataset.dec ? d.decision : b.dataset.dec, d.reason || "");
+    render(true);
+    return;
+  }
+  if (b.dataset.part) { S.parts[b.dataset.part] = !S.parts[b.dataset.part]; render(true); return; }
+  if (b.dataset.pick) { S.pick = +b.dataset.pick; render(true); return; }
+  if (act === "confirm-answer") {
+    const j = S.job; if (!asking()) return;
+    const text = S.pick === -1 ? String(S.own || "").trim() : j.options[S.pick];
+    if (!text) { const i = document.querySelector("[data-own-answer]"); if (i) i.focus(); note(L("Write your answer or pick an option.", "Напишіть свою відповідь або оберіть варіант.")); return; }
+    if (send({ type: "job:answer", text })) { S.own = ""; S.pick = 0; }
+    return;
+  }
+  if (act === "reply-more") { S.replyOpenFor = S.replyOpenFor === S.job.id ? null : S.job.id; render(true); return; }
+  if (act === "change") {
+    const t = document.querySelector("[data-change]"), text = t ? t.value.trim() : "";
+    if (!text) { if (t) t.focus(); note(L("Describe what to change.", "Опишіть, що змінити.")); return; }
+    if (send({ type: "job:start", action: "change", text })) { t.value = ""; S.tab = "run"; render(true); }
+    return;
+  }
+  // pipeline steps, run by Claude Code in the background
+  if (act === "new-run") {
+    if (S.job && !jobRunning()) { send({ type: "job:dismiss" }); S.job = null; }
+    S.newRun = false; S.history = null; S.tab = "run"; S.finding = null; send({ type: "kit:load" }); render(true); return;
+  }
+  if (act === "cancel-new") { S.newRun = false; render(true); return; }
+  if (act === "start") {
+    if (send({ type: "job:start", action: "new", nodes: S.selection.map((s) => s.id), lang: LANG })) {
+      S.startedFrom = S.st.progress ? S.st.progress.nn : null; S.startedScreens = S.selection.map((x) => x.name);
+      S.newRun = false; S.history = null; S.tab = "run"; render(true);
+    }
+    return;
+  }
+  if (b.dataset.history) { S.history = b.dataset.history; send({ type: "kit:load", run: b.dataset.history }); render(true); return; }
+  if (act === "history-back") { S.history = null; send({ type: "kit:load" }); render(true); return; }
+  if (act === "continue" || act === "merge") { if (send({ type: "job:start", action: act })) { S.tab = "run"; S.finding = null; render(true); } return; }
+  if (act === "stop") { send({ type: "job:stop" }); return; }
+  if (act === "dismiss") { send({ type: "job:dismiss" }); S.job = null; render(true); return; }
+  if (act === "board") { send({ type: "kit:board", board: "plugin" }); return; }
+  if (act === "start-bridge") { startBridge(); return; }
+  if (act === "minimize") { S.mini = true; toCode({ type: "size", mode: "mini" }); render(true); return; }
+  if (act === "expand") { S.mini = false; toCode({ type: "size", mode: S.mode }); render(true); return; }
+  if (act === "lang") { setLang(LANG === "uk" ? "en" : "uk", true); return; }
+  if (act === "size") toCode({ type: "size", mode: S.mode === "wide" ? "narrow" : "wide" });
+  else if (act === "back") toCode({ type: "back" });
+  else if (act === "show") showFinding();
+  else if (act === "list") { S.finding = null; render(true); }
+  else if (act === "prev") step(-1);
+  else if (act === "next") step(1);
+  else if (act === "next-or-list") step(1);
+  else if (act === "only") { S.onlyOpen = !S.onlyOpen; render(true); }
+  else if (act === "finish") { if (send({ type: "kit:finish", run: run().nn, continue: true })) { S.tab = "run"; S.finding = null; render(true); } }
+  else if (act === "report") { if (send({ type: "report:data", run: run().nn })) { S.building = true; render(true); } }
+  else if (act === "reconnect") connect();
+  else if (act === "reload") send({ type: "kit:load" });
+});
+// the own answer: typing selects it (no re-render — the caret stays)
+function pickOwn(input) {
+  S.pick = -1; S.own = input.value;
+  document.querySelectorAll(".choices [data-pick]").forEach((b) => { b.setAttribute("aria-checked", "false"); b.parentElement.classList.remove("on"); });
+  input.closest(".choice").classList.add("on");
+}
+document.addEventListener("input", (e) => {
+  if (e.target.matches && e.target.matches("input[data-own-answer]")) pickOwn(e.target);
+  // the wizard keeps what was typed (no re-render while typing)
+  if (e.target.matches && e.target.matches("[data-wiz]") && S.wiz) S.wiz[e.target.dataset.wiz] = e.target.value;
+});
+document.addEventListener("focusin", (e) => { if (e.target.matches && e.target.matches("input[data-own-answer]")) pickOwn(e.target); });
+document.addEventListener("pointerdown", () => { S.pressing = true; }, true);
+document.addEventListener("pointerup", () => { S.pressing = false; if (S.pressed) { S.pressed = false; setTimeout(() => render(), 0); } }, true);
+document.addEventListener("change", (e) => {
+  if (e.target.matches && e.target.matches("[data-lang]")) { setLang(e.target.value, true); return; }
+  if (e.target.matches && e.target.matches("[data-model]")) { send({ type: "kit:models", role: e.target.dataset.model, model: e.target.value || null }); note(L("Saved", "Збережено")); return; }
+  if (e.target.matches("[data-act=screen]")) { S.screen = e.target.value; render(true); }
+});
+// the comment: saved when the field loses focus (or on Enter), with the card's decision
+document.addEventListener("focusout", (e) => {
+  const t = e.target;
+  if (!t.matches || !t.matches("input[data-reason]") || t.readOnly) return;
+  const d = decOf(S.finding);
+  if (d.decision && (d.reason || "") !== t.value) decide(S.finding, d.decision, t.value);
+  // the update that waited for the typing: after the click that took the focus away has landed, not before it
+  if (S.dirty) setTimeout(() => { if (!document.activeElement || !document.activeElement.matches("#view input, #view textarea")) render(true); }, 300);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.target.matches && e.target.matches("input[data-reason]") && e.key === "Enter") { e.target.blur(); return; }
+  if (e.target.matches && e.target.matches("input[data-own-answer]") && e.key === "Enter") { e.preventDefault(); const c = document.querySelector("[data-act=confirm-answer]"); if (c) c.click(); return; }
+  if (e.target.matches && e.target.matches("input, select, textarea")) return;
+  if (!S.finding) return;
+  if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
+  else if (e.key === "ArrowRight") { e.preventDefault(); step(1); }
+});
+// the minutes of a running step tick on even when Claude is quiet for a while
+setInterval(() => { if (jobRunning()) render(); }, 30000);
+render();
+toCode({ type: "lang:get" });   // the designer's language, kept by code.js
+connect();
+</script>
+</body>
+</html>

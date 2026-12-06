@@ -1,0 +1,492 @@
+<title>ExampleProduct Triage</title>
+<!-- THEME-HEAD:START (fonts of your product; filled from triage-board/theme.html) -->
+<!-- THEME-HEAD:END -->
+<style>
+/* Layout: one reading column — summary header, filter row, decision rows with expandable detail, sticky submit bar. Palette = neutral tokens (system fonts); replace with your product's own if you like. */
+/* THEME:START — colors and fonts; triage-board/theme.html (optional) replaces this block on update */
+:root {
+  --bg: #F6F7F9; --surface: #FFFFFF; --surface-2: #F0F2F5; --surface-3: #E8EBF0;
+  --line: #DFE3E8; --line-strong: #C5CCD6;
+  --fg: #1B1F24; --fg-2: #4F5763; --fg-3: #6B7380;
+  --navy: #2F5BD3; --navy-soft: #E9EFFC; --on-navy: #FFFFFF;
+  --ok: #3E7D54; --ok-soft: #ECF2EE;
+  --warn: #B5822E; --warn-soft: #F8F3EA;
+  --err: #B23A3A; --err-soft: #F7EBEB;
+  --sev4: #B23A3A; --sev3: #C4692E; --sev2: #B5822E; --sev1: #6B7380;
+  --display: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121417; --surface: #1A1D21; --surface-2: #22262B; --surface-3: #2A2F35;
+  --line: #343A41; --line-strong: #46505A;
+  --fg: #EDF0F3; --fg-2: #BCC3CC; --fg-3: #8E97A3;
+  --navy: #8FAEF5; --navy-soft: #1E2A44; --on-navy: #0E1626;
+  --ok: #7EA88C; --ok-soft: #1C2B21;
+  --warn: #CDAB73; --warn-soft: #2F2717;
+  --err: #CB7B7B; --err-soft: #331C1C;
+  --sev4: #CB7B7B; --sev3: #D99A6C; --sev2: #CDAB73; --sev1: #8E97A3;
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #121417; --surface: #1A1D21; --surface-2: #22262B; --surface-3: #2A2F35;
+  --line: #343A41; --line-strong: #46505A;
+  --fg: #EDF0F3; --fg-2: #BCC3CC; --fg-3: #8E97A3;
+  --navy: #8FAEF5; --navy-soft: #1E2A44; --on-navy: #0E1626;
+  --ok: #7EA88C; --ok-soft: #1C2B21;
+  --warn: #CDAB73; --warn-soft: #2F2717;
+  --err: #CB7B7B; --err-soft: #331C1C;
+  --sev4: #CB7B7B; --sev3: #D99A6C; --sev2: #CDAB73; --sev1: #8E97A3;
+  color-scheme: dark;
+}
+/* THEME:END */
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 15px/1.5 var(--ui); }
+.wrap { max-width: 880px; margin: 0 auto; padding-inline: 16px; padding-block: 28px 140px; }
+header { display: grid; gap: 6px; margin-bottom: 20px; }
+.brand { font-family: var(--display); font-size: 22px; letter-spacing: .04em; color: var(--navy); }
+h1 { font-size: 26px; line-height: 1.2; font-weight: 600; margin: 0; text-wrap: balance; }
+.meta { color: var(--fg-2); font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.meta { flex-direction: column; } .meta .mrow { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; } .runtitle { color: var(--fg); font-weight: 600; }
+.linkbtn { font: inherit; font-size: 13px; color: var(--navy); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.linkbtn:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; border-radius: 2px; }
+.meta select { font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 6px; padding: 2px 6px; }
+.progress { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 14px; color: var(--fg-2); font-variant-numeric: tabular-nums; }
+.bar { flex: 1; height: 6px; background: var(--surface-3); border-radius: 99px; overflow: hidden; display: flex; }
+.bar i { display: block; height: 100%; }
+.howto { background: var(--surface-2); border-radius: 8px; padding: 12px 14px; font-size: 14px; color: var(--fg-2); margin-bottom: 16px; }
+.howto b { color: var(--fg); font-weight: 600; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.chip { font: 500 13px/1 var(--ui); padding: 8px 12px; border-radius: 99px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--fg-2); cursor: pointer; font-variant-numeric: tabular-nums; }
+.chip[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: var(--on-navy); }
+.sec-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 34px 0 4px; padding-top: 14px; border-top: 1px solid var(--line-strong); font-size: 18px; font-weight: 600; color: var(--fg); }
+.sec-h:first-child { margin-top: 8px; border-top: 0; padding-top: 0; }
+.sec-h small { font-size: 13px; font-weight: 400; color: var(--fg-3); }
+.sec-h a { font-size: 13px; font-weight: 500; color: var(--navy); margin-left: auto; }
+.group-h { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-3); margin: 22px 0 8px; font-weight: 600; }
+.list { display: grid; gap: 8px; }
+.row { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.row[data-d="approve"] { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
+.row[data-d="decline"] { border-color: color-mix(in srgb, var(--err) 45%, var(--line)); }
+.row[data-d="defer"] { border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); }
+.head { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 12px 14px; }
+.toggle { all: unset; cursor: pointer; display: grid; grid-template-columns: auto auto 1fr; gap: 10px; align-items: center; min-width: 0; grid-column: 1 / 3; }
+.toggle:focus-visible { outline: 2px solid var(--navy); outline-offset: 4px; border-radius: 4px; }
+.fid { font: 600 13px/1 var(--ui); color: var(--fg-2); font-variant-numeric: tabular-nums; min-width: 52px; }
+.sev { font: 600 12px/1 var(--ui); padding: 4px 8px; border-radius: 99px; white-space: nowrap; }
+.sev[data-s="4"] { color: var(--sev4); background: var(--err-soft); }
+.sev[data-s="3"] { color: var(--sev3); background: var(--warn-soft); }
+.sev[data-s="2"] { color: var(--sev2); background: var(--warn-soft); }
+.sev[data-s="1"] { color: var(--sev1); background: var(--surface-3); }
+.sev[data-s="p"] { color: var(--navy); background: var(--navy-soft); }
+.title { font-weight: 500; min-width: 0; }
+.title small { display: block; color: var(--fg-3); font-size: 12px; font-weight: 400; margin-top: 4px; }
+.scr { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; background: var(--navy-soft); color: var(--navy); font-size: 12px; font-weight: 600; line-height: 1.5; vertical-align: middle; }
+.scr::before { content: ""; width: 7px; height: 10px; border: 1.5px solid currentColor; border-radius: 2px; }
+.addreason { display: block; margin: 0 14px 12px; font-size: 12px; }
+.acts { display: flex; gap: 6px; }
+.act { font: 500 13px/1 var(--ui); padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--fg-2); cursor: pointer; white-space: nowrap; }
+.act:hover:not(:disabled) { background: var(--surface-2); }
+.act:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.act:disabled { cursor: default; opacity: .55; }
+.act[data-a="approve"][aria-pressed="true"] { background: var(--ok); border-color: var(--ok); color: var(--surface); }
+.act[data-a="decline"][aria-pressed="true"] { background: var(--err); border-color: var(--err); color: var(--surface); }
+.act[data-a="defer"][aria-pressed="true"] { background: var(--warn); border-color: var(--warn); color: var(--surface); }
+.act[data-a="keep"][aria-pressed="true"] { background: var(--ok); border-color: var(--ok); color: var(--surface); }
+.act[data-a="drop"][aria-pressed="true"] { background: var(--fg-2); border-color: var(--fg-2); color: var(--surface); }
+.reason { padding: 0 14px 12px; }
+.reason label { display: block; font-size: 12px; color: var(--fg-3); margin-bottom: 4px; }
+.reason label .req { color: var(--err); }
+.reason textarea { width: 100%; min-height: 40px; resize: vertical; font: 14px/1.45 var(--ui); color: var(--fg); background: var(--bg); border: 1px solid var(--line-strong); border-radius: 8px; padding: 8px 10px; }
+.reason textarea:focus { outline: 2px solid var(--navy); outline-offset: 0; border-color: transparent; }
+.reason[data-missing="true"] textarea { border-color: var(--err); }
+.detail { border-top: 1px solid var(--line); padding: 12px 14px 14px; display: grid; gap: 10px; font-size: 14px; }
+.detail dt { font-size: 12px; color: var(--fg-3); }
+.detail dd { margin: 2px 0 0; max-width: 68ch; }
+.detail .two { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--fg-2); font-size: 13px; }
+.foot { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
+.foot-in { max-width: 880px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.foot-msg { font-size: 14px; color: var(--fg-2); min-width: 0; flex: 1 1 260px; }
+.foot-msg b { color: var(--fg); }
+.btn { font: 600 14px/1 var(--ui); padding: 12px 18px; border-radius: 8px; border: 1px solid var(--navy); background: var(--navy); color: var(--on-navy); cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--navy); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.banner { border-radius: 8px; padding: 12px 14px; font-size: 14px; margin-bottom: 16px; }
+.banner.ok { background: var(--ok-soft); color: var(--fg); }
+.banner.info { background: var(--navy-soft); color: var(--fg); }
+.banner.err { background: var(--err-soft); color: var(--fg); }
+.tabs { display: flex; gap: 4px; margin-top: 14px; border-bottom: 1px solid var(--line); }
+.tab { font: 600 14px/1 var(--ui); padding: 12px 14px; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--fg-3); cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
+.tab[aria-pressed="true"] { color: var(--fg); border-bottom-color: var(--navy); }
+.tab:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.tab .count { font: 600 11px/1 var(--ui); padding: 3px 6px; border-radius: 99px; background: var(--navy); color: var(--on-navy); }
+section { padding-top: 16px; }
+.cx { font: 600 12px/1 var(--ui); padding: 4px 8px; border-radius: 99px; white-space: nowrap; background: var(--surface-3); color: var(--fg-2); }
+.cx[data-c="складна"] { background: var(--warn-soft); color: var(--warn); }
+.prow[data-x="true"] .head .toggle, .prow[data-x="true"] .pvis { opacity: .55; }
+.prow[data-x="true"] .title { text-decoration: line-through; }
+.where { font-size: 12px; color: var(--fg-3); }
+.phead { margin: 22px 0 8px; display: grid; gap: 4px; }
+.phead .sec-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 34px 0 4px; padding-top: 14px; border-top: 1px solid var(--line-strong); font-size: 18px; font-weight: 600; color: var(--fg); }
+.sec-h:first-child { margin-top: 8px; border-top: 0; padding-top: 0; }
+.sec-h small { font-size: 13px; font-weight: 400; color: var(--fg-3); }
+.sec-h a { font-size: 13px; font-weight: 500; color: var(--navy); margin-left: auto; }
+.group-h { margin: 0; }
+.ptitle { font-weight: 600; font-size: 16px; text-wrap: balance; }
+.vis { font: 600 12px/1 var(--ui); padding: 4px 8px; border-radius: 99px; white-space: nowrap; background: var(--surface-3); color: var(--fg-2); }
+.vis[data-v="true"] { background: var(--navy-soft); color: var(--navy); }
+.state { font: 600 12px/1 var(--ui); padding: 9px 12px; border-radius: 8px; background: var(--surface-3); color: var(--fg-2); white-space: nowrap; }
+.prow[data-fixed="true"] .toggle, .prow[data-fixed="true"] .pvis { opacity: .6; }
+.pvis { padding: 0 14px 10px; font-size: 13px; color: var(--fg-2); max-width: 72ch; }
+.empty { text-align: center; padding: 48px 16px; color: var(--fg-2); background: var(--surface); border: 1px dashed var(--line-strong); border-radius: 10px; }
+@media (max-width: 640px) {
+  .head { grid-template-columns: 1fr; }
+  .toggle { grid-column: 1; grid-template-columns: auto 1fr; }
+  .toggle .sev { grid-row: 1; grid-column: 2; justify-self: start; }
+  .toggle .title { grid-column: 1 / 3; }
+  .acts .act { flex: 1; }
+}
+@media (prefers-reduced-motion: no-preference) { .row, .act, .chip { transition: background-color .15s, border-color .15s, color .15s; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="brand">ExampleProduct</div>
+    <h1 id="h1"></h1>
+    <div class="meta" id="meta"></div>
+  </header>
+  <section id="secT">
+    <div class="progress" id="progress" hidden><div class="bar" id="bar"></div><span id="ptext"></span></div>
+    <div id="banner"></div>
+    <div class="howto" id="howto"></div>
+    <div class="filters" id="filters"></div>
+    <div id="list"><div class="empty" id="loading"></div></div>
+  </section>
+</div>
+<div class="foot" id="foot" hidden><div class="foot-in"><div class="foot-msg" id="footmsg"></div><div class="btns" id="footbtns"></div></div></div>
+
+<script>
+// Language: the pipeline writes `lang` ('en' | 'uk') into each run document (from pipeline.config.json → language).
+// Before the first run, the browser language is used.
+const I18N = {
+  en: {
+    h1: 'Findings triage', loading: 'Loading findings…',
+    howto: 'For each finding choose <b>Accept</b>, <b>Decline</b> or <b>Defer</b> — one click is enough. For «Accept» you can briefly say <b>how</b> to make the fix (optional); for «Decline» / «Defer» you can add a reason (optional — it helps the pipeline learn what you never want). <b>Proposals</b> (UI-P) are optional: without a decision they are simply not executed, and you can finish triage anyway. Decisions are saved right away, but the pipeline <b>does nothing</b> until you press «Finish triage» at the bottom and run <b>/pipeline</b>.',
+    groups: { 'UX': 'UX: problems on the screen', 'UX-S': 'UX: missing states and screens', 'UI': 'UI: visuals and tokens', 'UI-P': 'UI: proposals beyond the rules (optional)' },
+    dl: { approve: 'Accept', decline: 'Decline', defer: 'Defer' },
+    sev: { 4: 'Critical', 3: 'Major', 2: 'Moderate', 1: 'Minor' }, level: 'Level ', sevTitle: (s) => `Severity ${s} of 4`,
+    heuristic: 'Nielsen heuristic', uiRule: 'UI rule',
+    conf: (v) => { if (/^(confident|впевнено)/i.test(v)) return 'AI is confident'; const m = /^(needs check|needs verification|потребує перевірки)\s*\(?(.*?)\)?$/i.exec(v); return m ? 'AI is not sure — check' + (m[2] ? ': ' + m[2] : '') : v; },
+    runLabel: n => 'Review #' + n, archive: ' · archive', toCurrent: 'Back to the current review', hideArchive: 'Hide archive', showArchive: n => `Review archive (${n})`, pickRun: 'Choose a review', current: ' (current)',
+    screens: n => n === 1 ? 'screen' : 'screens', flow: 'Flow: ',
+    submitted: '<b>Triage finished.</b> Run <b>/pipeline</b> in Claude Code to continue. Until the pipeline takes the decisions, you can still change them.',
+    taken: '<b>The pipeline has already taken these decisions.</b> The page is read-only.',
+    f: { all: 'All', todo: 'No decision', approve: 'Accepted', decline: 'Declined', defer: 'Deferred', prop: 'Proposals' },
+    progress: (d, n) => `${d} of ${n} decided`,
+    value: 'Value: ', example: 'Example / standard', cost: 'Cost of change: ', why: k => `Why it is a problem (${k})`, sure: 'How sure the AI is',
+    related: 'related to ', relatedT: 'Related to', element: 'Element', now: 'What is there now', seen: 'What the AI sees', reasonP: 'Reasoning: what problem it solves', whyBad: 'Why it is bad for the user', proposal: 'Proposal',
+    reason: 'Reason (optional) ', addReason: '+ reason (optional)', how: 'How to do it ', phReason: 'Why you decided so', phHow: 'E.g. «existing token», «in red» — optional',
+    noDb: 'This page stores decisions on claude.ai. Open it there while signed in.', noFindings: 'No findings yet. They will appear here when the pipeline finishes the audit and stop 2.',
+    multi: 'Several screens at once', propSec: 'Proposals beyond the rules (optional)', items: n => n === 1 ? 'item' : 'items',
+    saveErr: (f, e) => `Could not save ${f}: ${e}. Try again.`,
+    footTaken: 'Decisions handed to the pipeline.', footDone: '<b>Triage finished.</b> Next step: <b>/pipeline</b> in Claude Code. Until the pipeline takes the decisions, you can still change them.', reopen: 'Change decisions',
+    confirmQ: '<b>Finish triage?</b> After this the decisions become available to the pipeline.', cancel: 'Cancel', yes: 'Yes, finish',
+    left: (n, m) => `<b>${n}</b> left${m ? `, ${m} of them without a reason` : ''}. The pipeline is waiting.`,
+    allDoneOpt: n => `<b>All findings decided.</b> Proposals without a decision (${n}) will simply not be executed.`, allDone: '<b>Everything decided.</b> You can finish.', finish: 'Finish triage',
+    statusErr: e => `Could not change the status: ${e}`, noRuns: 'No reviews yet. The pipeline will add findings here after the audit.', loadErr: 'Could not load: ',
+    date: (y, m, d, short) => { const M = ['January','February','March','April','May','June','July','August','September','October','November','December']; return short ? `${M[m].slice(0, 3)} ${d}` : `${M[m]} ${d}, ${y}`; },
+    rules: {
+      H1: 'Visibility of system status', H2: 'Match with the real world', H3: 'User control and freedom', H4: 'Consistency and standards', H5: 'Error prevention',
+      H6: 'Recognition rather than recall', H7: 'Flexibility and efficiency', H8: 'Minimalist design', H9: 'Help users recover from errors', H10: 'Help and documentation',
+      T1: 'Colors only from tokens', T2: 'Token matches its role', T3: 'Same role — same token', T4: 'Spacing from the scale', T5: 'Radii from the scale', T6: 'Text styles only', T7: 'Stable color semantics',
+      A1: 'Text contrast (WCAG)', A2: 'Contrast of borders, icons, focus', A3: 'Not color alone', A4: 'Target size', A5: 'Visible focus',
+      Ty1: 'Text hierarchy', Ty2: 'Body text size', Ty3: 'Line length', Ty4: 'One role — one style', Ty5: 'Display font only where allowed',
+      L1: 'Grid and alignment', L2: 'Consistent inner padding', L3: 'Grouping by proximity', L4: 'Spacing rhythm', L5: 'Squint test',
+      C1: 'Interactive element states', C2: 'States of lists, fields and actions', C3: 'As in the UI kit', C4: 'One primary action', C5: 'Visible selected state',
+      V1: 'Shadows with purpose', V2: 'No card in a card', V3: 'No side stripe', V4: 'Icons from one set', V5: 'Text on colored background'
+    }
+  },
+  uk: {
+    h1: 'Тріаж знахідок', loading: 'Завантажую знахідки…',
+    howto: 'Обери для кожної знахідки <b>Прийняти</b>, <b>Відхилити</b> або <b>Відкласти</b> — достатньо одного кліку. Для «Прийняти» можна коротко підказати, <b>як</b> зробити правку (необов\'язково); для «Відхилити» / «Відкласти» можна додати причину (необов\'язково — так пайплайн вчиться, чого ти не хочеш). <b>Пропозиції</b> (UI-P) — за бажанням: без рішення вони просто не виконуються, тріаж можна завершити й так. Рішення зберігаються одразу, але пайплайн <b>нічого не робить</b>, поки ти не натиснеш «Завершити тріаж» унизу і не запустиш <b>/pipeline</b>.',
+    groups: { 'UX': 'UX: проблеми на екрані', 'UX-S': 'UX: відсутні стани й екрани', 'UI': 'UI: візуал і токени', 'UI-P': 'UI: пропозиції поза правилами (необов\'язково)' },
+    dl: { approve: 'Прийняти', decline: 'Відхилити', defer: 'Відкласти' },
+    sev: { 4: 'Критично', 3: 'Серйозно', 2: 'Помірно', 1: 'Дрібниця' }, level: 'Рівень ', sevTitle: (s) => `Серйозність ${s} з 4`,
+    heuristic: 'евристика Нільсена', uiRule: 'правило UI',
+    conf: (v) => { if (/^(confident|впевнено)/i.test(v)) return 'AI впевнений'; const m = /^(needs check|needs verification|потребує перевірки)\s*\(?(.*?)\)?$/i.exec(v); return m ? 'AI не впевнений — перевір' + (m[2] ? ': ' + m[2] : '') : v; },
+    runLabel: n => 'Перевірка №' + n, archive: ' · архів', toCurrent: 'До поточної перевірки', hideArchive: 'Сховати архів', showArchive: n => `Архів перевірок (${n})`, pickRun: 'Обрати перевірку', current: ' (поточна)',
+    screens: n => n % 10 === 1 && n % 100 !== 11 ? 'екран' : [2,3,4].includes(n % 10) && ![12,13,14].includes(n % 100) ? 'екрани' : 'екранів', flow: 'Сценарій: ',
+    submitted: '<b>Тріаж завершено.</b> Запусти <b>/pipeline</b> у Claude Code, щоб продовжити. Поки пайплайн не забрав рішення, їх можна змінити.',
+    taken: '<b>Пайплайн уже забрав ці рішення.</b> Сторінка доступна лише для перегляду.',
+    f: { all: 'Усі', todo: 'Без рішення', approve: 'Прийнято', decline: 'Відхилено', defer: 'Відкладено', prop: 'Пропозиції' },
+    progress: (d, n) => `${d} з ${n} вирішено`,
+    value: 'Цінність: ', example: 'Приклад / стандарт', cost: 'Ціна зміни: ', why: k => `Чому це проблема (${k})`, sure: 'Наскільки AI певний',
+    related: 'пов\'язано з ', relatedT: 'Пов\'язано з', element: 'Елемент', now: 'Що зараз', seen: 'Що бачить AI', reasonP: 'Обґрунтування: яку проблему вирішує', whyBad: 'Чим погано для користувача', proposal: 'Пропозиція',
+    reason: 'Причина (необов\'язково) ', addReason: '+ причина (необов\'язково)', how: 'Як зробити ', phReason: 'Чому так вирішив', phHow: 'Напр. «наявний токен», «червоним» — необов\'язково',
+    noDb: 'Ця сторінка зберігає рішення на claude.ai. Відкрий її там, увійшовши в акаунт.', noFindings: 'Знахідок ще немає. Вони з\'являться тут, коли пайплайн завершить аудит і зупинку 2.',
+    multi: 'Кілька екранів одразу', propSec: 'Пропозиції поза правилами (необов\'язково)', items: n => n === 1 ? 'пункт' : [2,3,4].includes(n % 10) && ![12,13,14].includes(n % 100) ? 'пункти' : 'пунктів',
+    saveErr: (f, e) => `Не вдалося зберегти ${f}: ${e}. Спробуй ще раз.`,
+    footTaken: 'Рішення передано пайплайну.', footDone: '<b>Тріаж завершено.</b> Наступний крок: <b>/pipeline</b> у Claude Code. Поки пайплайн не забрав рішення, їх можна змінити.', reopen: 'Змінити рішення',
+    confirmQ: '<b>Завершити тріаж?</b> Після цього рішення стануть доступні пайплайну.', cancel: 'Скасувати', yes: 'Так, завершити',
+    left: (n, m) => `Залишилось <b>${n}</b>${m ? `, з них ${m} без причини` : ''}. Пайплайн чекає.`,
+    allDoneOpt: n => `<b>Усі знахідки вирішено.</b> Пропозиції без рішення (${n}) просто не виконуватимуться.`, allDone: '<b>Усе вирішено.</b> Можна завершувати.', finish: 'Завершити тріаж',
+    statusErr: e => `Не вдалося змінити статус: ${e}`, noRuns: 'Перевірок ще немає. Пайплайн додасть знахідки сюди після аудиту.', loadErr: 'Не вдалося завантажити: ',
+    date: (y, m, d, short) => { const M = ['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'], MS = ['січ','лют','бер','квіт','трав','черв','лип','серп','вер','жовт','лист','груд']; return short ? `${d} ${MS[m]}` : `${d} ${M[m]} ${y}`; },
+    rules: {
+      H1: 'Видимість стану системи', H2: 'Відповідність реальному світу', H3: 'Контроль і свобода', H4: 'Послідовність і стандарти', H5: 'Запобігання помилкам',
+      H6: 'Впізнавання замість пригадування', H7: 'Гнучкість і ефективність', H8: 'Мінімалістичний дизайн', H9: 'Зрозумілі помилки й вихід з них', H10: 'Допомога й пояснення',
+      T1: 'Кольори лише з токенів', T2: 'Токен відповідає ролі', T3: 'Однакова роль — однаковий токен', T4: 'Відступи зі шкали', T5: 'Радіуси зі шкали', T6: 'Лише текстові стилі', T7: 'Стабільна семантика кольорів',
+      A1: 'Контраст тексту (WCAG)', A2: 'Контраст рамок, іконок, фокусу', A3: 'Не лише колір', A4: 'Зона натискання', A5: 'Видимий фокус',
+      Ty1: 'Ієрархія тексту', Ty2: 'Розмір основного тексту', Ty3: 'Довжина рядка', Ty4: 'Одна роль — один стиль', Ty5: 'Дисплейний шрифт лише де дозволено',
+      L1: 'Сітка й вирівнювання', L2: 'Однакові внутрішні відступи', L3: 'Групування за близькістю', L4: 'Ритм відступів', L5: 'Тест примруження',
+      C1: 'Стани інтерактивного елемента', C2: 'Стани списків, полів і дій', C3: 'Як у UI-кіті', C4: 'Одна головна дія', C5: 'Помітний вибраний стан',
+      V1: 'Тіні по ділу', V2: 'Без картки в картці', V3: 'Без бічної смуги', V4: 'Іконки з однієї системи', V5: 'Текст на кольоровому фоні'
+    }
+  }
+};
+let L = I18N[/^uk/i.test(navigator.language || '') ? 'uk' : 'en'];
+function setLang(code) {
+  const next = I18N[code] || L; if (next === L && $('h1').textContent) return false;
+  L = next; document.documentElement.lang = code in I18N ? code : 'en';
+  $('h1').textContent = L.h1; $('howto').innerHTML = L.howto; const ld = $('loading'); if (ld) ld.textContent = L.loading;
+  return true;
+}
+const GROUP_ORDER = ['UX', 'UX-S', 'UI', 'UI-P'];
+const S = { latest: null, reasonOpen: new Set(), pending: {}, db: null, runs: [], runKey: null, findings: [], dec: {}, filter: 'all', open: new Set(), confirm: false, unsubs: [], rows: {}, timers: {}, queues: {} };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const run = () => S.runs.find(r => r.key === S.runKey);
+
+const ruleText = (code, names) => names ? names : String(code || '').split(/\s*,\s*/).filter(Boolean).map(c => L.rules[c] ? `${c} — ${L.rules[c]}` : c).join('; ');
+const ruleKind = code => /^H\d/.test(String(code || '')) ? L.heuristic : L.uiRule;
+const confText = c => { const v = String(c || '').trim(); if (!v || v === '—') return ''; return L.conf(v); };
+const runNum = x => parseInt(String(x.run || x.key).replace(/\D/g, ''), 10) || 0;
+const fmtDate = (d, short) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ''); if (!m) return ''; return L.date(m[1], +m[2] - 1, +m[3], short); };
+const prettyScreen = f => String(f).replace(/^\d+_/, '').replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
+const screenNames = x => (x.screenNames && x.screenNames.length ? x.screenNames : (x.screens || []).map(prettyScreen));
+// screen of a finding → frame names of the run: «01_home», «01_home (і 03_cards)», «02, 04, 06», «02 Document Review» → «Home», «Document Review»…
+const screenLabel = v => {
+  const r = run() || {}, scr = r.screens || [], names = screenNames(r);
+  const byNum = n => { const i = scr.findIndex(x => x.slice(0, 2) === n); return i >= 0 ? (names[i] || prettyScreen(scr[i])) : null; };
+  return String(v || '')
+    .replace(/\b(\d{2})_[\w-]+/g, (m, n) => { const i = scr.indexOf(m); return i >= 0 && names[i] ? names[i] : (byNum(n) || prettyScreen(m)); })
+    .replace(/\b(\d{2})\b(?: [A-Z][\w-]*(?: [A-Za-z][\w-]*)*)?/g, (m, n) => byNum(n) || m);
+};
+S.showArchive = false;
+const locked = () => !S.db || (run() && run().status !== 'open');
+const isOpt = fid => (S.findings.find(f => f.fid === fid) || {}).group === 'UI-P';
+const needsReason = () => false; // a reason is optional for every decision (designer's decision)
+const required = f => f.group !== 'UI-P';
+const isDone = f => { const d = S.dec[f.fid]; return d && d.decision && !needsReason(d); };
+
+function banner(kind, html) { $('banner').innerHTML = html ? `<div class="banner ${kind}">${html}</div>` : ''; }
+
+function renderMeta() {
+  const r = run();
+  if (!r) { $('meta').innerHTML = ''; return; }
+  const latest = S.runs[0] && S.runs[0].key === S.runKey;
+  const archN = S.runs.length - 1;
+  const names = screenNames(r);
+  const title = `<span class="runtitle">${esc(L.runLabel(runNum(r)))}${latest ? '' : L.archive}</span><span>${esc(fmtDate(r.date))}</span>`;
+  const links = (!latest ? `<button class="linkbtn" id="curBtn">${L.toCurrent}</button>` : '') + (archN > 0 ? `<button class="linkbtn" id="archBtn">${S.showArchive ? L.hideArchive : L.showArchive(archN)}</button>` : '');
+  const sel = S.showArchive && S.runs.length > 1 ? `<label><select id="runSel" aria-label="${L.pickRun}">${S.runs.map(x => `<option value="${esc(x.key)}"${x.key === S.runKey ? ' selected' : ''}>#${runNum(x)} · ${esc(fmtDate(x.date, true))} · ${esc(screenNames(x).join(', '))}${x === S.runs[0] ? L.current : ''}</option>`).join('')}</select></label>` : '';
+  $('meta').innerHTML = `<div class="mrow">${title}${links}${sel}</div><div class="mrow">${names.length} ${L.screens(names.length)}: ${esc(names.join(' · '))}</div>${r.flow ? `<div class="mrow">${L.flow}${esc(r.flow)}</div>` : ''}`;
+  const s = $('runSel'); if (s) s.onchange = () => selectRun(s.value);
+  const ab = $('archBtn'); if (ab) ab.onclick = () => { S.showArchive = !S.showArchive; renderMeta(); };
+  const cb = $('curBtn'); if (cb) cb.onclick = () => { S.showArchive = false; selectRun(S.runs[0].key); };
+  if (r.status === 'submitted') banner('ok', L.submitted);
+  else if (r.status === 'taken') banner('info', L.taken);
+  else banner('', '');
+}
+
+function renderFilters() {
+  const c = { all: S.findings.filter(required).length, todo: 0, approve: 0, decline: 0, defer: 0, prop: S.findings.filter(f => !required(f)).length };
+  for (const f of S.findings) { if (!required(f)) continue; const d = S.dec[f.fid]; if (!isDone(f)) c.todo++; if (d && d.decision) c[d.decision]++; }
+  const keys = ['all', 'todo', 'approve', 'decline', 'defer'].concat(c.prop ? ['prop'] : []);
+  $('filters').innerHTML = keys.map(k => `<button class="chip" data-f="${k}" aria-pressed="${S.filter === k}">${L.f[k]} · ${c[k]}</button>`).join('');
+  $('filters').querySelectorAll('.chip').forEach(b => b.onclick = () => { S.filter = b.dataset.f; renderFilters(); applyFilter(); });
+  const done = S.findings.filter(f => required(f) && isDone(f)).length, n = S.findings.filter(required).length;
+  $('progress').hidden = !n;
+  const w = k => n ? (c[k] / n * 100) : 0;
+  $('bar').innerHTML = `<i style="width:${w('approve')}%;background:var(--ok)"></i><i style="width:${w('decline')}%;background:var(--err)"></i><i style="width:${w('defer')}%;background:var(--warn)"></i>`;
+  $('ptext').textContent = L.progress(done, n);
+}
+
+function matches(f) {
+  const d = S.dec[f.fid];
+  if (S.filter === 'prop') return !required(f);
+  if (S.filter === 'all') return true;
+  if (!required(f)) return false;
+  if (S.filter === 'todo') return !isDone(f);
+  return d && d.decision === S.filter;
+}
+function applyFilter() {
+  for (const f of S.findings) { const el = S.rows[f.fid]; if (el) el.hidden = !matches(f); }
+  document.querySelectorAll('#list .group-h, #list .sec-h').forEach(h => { const g = h.dataset.g, sec = h.dataset.sec; h.hidden = !S.findings.some(f => (!g || f.group === g) && (!sec || (S.secOf || {})[f.fid] === sec) && matches(f)); });
+}
+
+function rowHTML(f) {
+  const prop = f.group === 'UI-P';
+  const pill = prop ? `<span class="sev" data-s="p">${L.value}${esc(f.value || '—')}</span>` : `<span class="sev" data-s="${esc(f.sev)}" title="${esc(L.sevTitle(f.sev))}">${esc(L.sev[f.sev] || (L.level + f.sev))}</span>`;
+  const extra = prop ? `<div><dt>${L.example}</dt><dd>${esc(f.example)}</dd></div><div class="two"><span>${L.cost}${esc(f.cost || '—')}</span></div>` : `<div><dt>${esc(L.why(ruleKind(f.rule)))}</dt><dd>${esc(ruleText(f.rule, f.ruleName))}</dd></div>${confText(f.confidence) ? `<div><dt>${L.sure}</dt><dd>${esc(confText(f.confidence))}</dd></div>` : ''}`;
+  return `<div class="head">
+    <button class="toggle" aria-expanded="false" aria-controls="d-${esc(f.fid)}"><span class="fid">${esc(f.fid)}</span>${pill}<span class="title">${esc(f.title)}<small><span class="scr">${esc(screenLabel(f.screen))}</span>${f.related ? ' · ' + L.related + esc(f.related) : ''}</small></span></button>
+    <div class="acts">${['approve', 'decline', 'defer'].map(a => `<button class="act" data-a="${a}" aria-pressed="false">${L.dl[a]}</button>`).join('')}</div>
+  </div>
+  <button class="linkbtn addreason" hidden>${L.addReason}</button>
+  <div class="reason" hidden><label for="r-${esc(f.fid)}">${L.reason}<span class="req" hidden>*</span></label><textarea id="r-${esc(f.fid)}" rows="2" placeholder="${esc(L.phReason)}"></textarea></div>
+  <dl class="detail" id="d-${esc(f.fid)}" hidden>
+    ${f.related ? `<div><dt>${L.relatedT}</dt><dd>${esc(f.related)}</dd></div>` : ''}
+    <div><dt>${L.element}</dt><dd>${esc(f.element)}</dd></div>
+    <div><dt>${prop ? L.now : L.seen}</dt><dd>${esc(f.seen)}</dd></div>
+    <div><dt>${prop ? L.reasonP : L.whyBad}</dt><dd>${esc(f.why)}</dd></div>
+    <div><dt>${L.proposal}</dt><dd>${esc(f.proposal)}</dd></div>
+    ${extra}
+  </dl>`;
+}
+
+function renderList() {
+  S.rows = {};
+  const list = $('list');
+  if (!S.db) { list.innerHTML = `<div class="empty">${L.noDb}</div>`; return; }
+  if (!S.findings.length) { list.innerHTML = `<div class="empty">${L.noFindings}</div>`; return; }
+  list.innerHTML = '';
+  const rr = run() || {}, scr = rr.screens || [], names = screenNames(rr);
+  const numOf = x => (String(x).match(/\d{2}/) || [''])[0];
+  // full screen key / frame name first, longest first («04_updates-error» before «04_updates»): two screens may share a number
+  const byKey = s => { let t = String(s || ''); const hit = new Set(); scr.map((x, i) => [x, i]).concat(names.map((x, i) => [x, i])).filter(([x]) => x).sort((a, b) => b[0].length - a[0].length).forEach(([x, i]) => { if (t.includes(x)) { hit.add(i); t = t.split(x).join(' '); } }); return [...hit]; };
+  const secOf = f => { if (f.group === 'UI-P') return 'prop'; const k = byKey(f.screen); if (k.length) return k.length > 1 ? 'multi' : 's' + k[0]; const nums = String(f.screen || '').match(/\d{2}/g) || []; const uniq = [...new Set(nums)]; if (uniq.length > 1 || /,/.test(f.screen || '')) return 'multi'; const i = scr.findIndex(x => numOf(x) === uniq[0]); return i >= 0 ? 's' + i : (scr.length === 1 ? 's0' : 'multi'); };
+  const sections = scr.map((x, i) => ['s' + i, names[i] || prettyScreen(x)]).concat([['multi', L.multi], ['prop', L.propSec]]);
+  S.secOf = {};
+  for (const f of S.findings) S.secOf[f.fid] = secOf(f);
+  for (const [sec, title] of sections) {
+    const fsec = S.findings.filter(f => S.secOf[f.fid] === sec);
+    if (!fsec.length) continue;
+    const sh = document.createElement('div'); sh.className = 'sec-h'; sh.dataset.sec = sec;
+    sh.innerHTML = `<span>${esc(title)}</span><small>${fsec.length} ${L.items(fsec.length)}</small>`;
+    list.appendChild(sh);
+    for (const g of GROUP_ORDER) {
+      const fs = fsec.filter(f => f.group === g);
+      if (!fs.length) continue;
+      if (sec !== 'prop') { const h = document.createElement('div'); h.className = 'group-h'; h.dataset.g = g; h.dataset.sec = sec; h.textContent = `${L.groups[g]} · ${fs.length}`; list.appendChild(h); }
+      const wrap = document.createElement('div'); wrap.className = 'list'; list.appendChild(wrap);
+      for (const f of fs) {
+        const el = document.createElement('article'); el.className = 'row'; el.innerHTML = rowHTML(f); wrap.appendChild(el); S.rows[f.fid] = el;
+        const tg = el.querySelector('.toggle'), dt = el.querySelector('.detail');
+        tg.onclick = () => { const o = dt.hidden; dt.hidden = !o; tg.setAttribute('aria-expanded', String(o)); o ? S.open.add(f.fid) : S.open.delete(f.fid); };
+        if (S.open.has(f.fid)) { dt.hidden = false; tg.setAttribute('aria-expanded', 'true'); }
+        el.querySelectorAll('.act').forEach(b => b.onclick = () => choose(f.fid, b.dataset.a));
+        el.querySelector('.addreason').onclick = () => { S.reasonOpen.add(f.fid); paintRow(f.fid); setTimeout(() => el.querySelector('textarea').focus(), 0); };
+        const ta = el.querySelector('textarea');
+        ta.oninput = () => { const d = { ...(S.dec[f.fid] || {}), fid: f.fid, reason: ta.value }; S.dec[f.fid] = d; paintRow(f.fid); renderFilters(); renderFoot(); clearTimeout(S.timers[f.fid]); S.timers[f.fid] = setTimeout(() => { delete S.timers[f.fid]; persist(f.fid); }, 700); };
+        ta.onblur = () => { if (S.timers[f.fid]) { clearTimeout(S.timers[f.fid]); delete S.timers[f.fid]; persist(f.fid); } };
+        paintRow(f.fid);
+      }
+    }
+  }
+  applyFilter();
+}
+
+function paintRow(fid) {
+  const el = S.rows[fid]; if (!el) return;
+  const d = S.dec[fid] || {}, lock = locked();
+  el.dataset.d = d.decision || '';
+  el.querySelectorAll('.act').forEach(b => { b.setAttribute('aria-pressed', String(d.decision === b.dataset.a)); b.disabled = lock; });
+  const box = el.querySelector('.reason'), ta = box.querySelector('textarea'), req = box.querySelector('.req');
+  const hasText = !!(d.reason || '').trim(), neg = d.decision === 'decline' || d.decision === 'defer';
+  box.hidden = !(d.decision === 'approve' || hasText || (neg && S.reasonOpen.has(fid)));
+  el.querySelector('.addreason').hidden = !(neg && box.hidden) || lock;
+  req.hidden = true;
+  box.querySelector('label').firstChild.textContent = d.decision === 'approve' ? L.how : L.reason;
+  ta.placeholder = d.decision === 'approve' ? L.phHow : L.phReason;
+  ta.rows = d.decision === 'approve' ? 1 : 2;
+  if (document.activeElement !== ta) ta.value = d.reason || '';
+  ta.disabled = lock;
+  box.dataset.missing = String(needsReason(d));
+}
+
+function choose(fid, a) {
+  if (locked()) return;
+  const cur = S.dec[fid] || {};
+  S.dec[fid] = { ...cur, fid, decision: cur.decision === a ? null : a };
+  S.confirm = false;
+  paintRow(fid); renderFilters(); renderFoot(); applyFilter();
+  clearTimeout(S.timers[fid]); S.timers[fid] = setTimeout(() => { delete S.timers[fid]; persist(fid); }, 300);
+}
+
+function persist(fid) {
+  if (!S.db || locked()) return;
+  const id = `${S.runKey}_${fid}`, d = S.dec[fid] || {};
+  const body = { runKey: S.runKey, fid, decision: d.decision || null, reason: d.reason || '', updatedAt: new Date().toISOString() };
+  S.pending[fid] = (S.pending[fid] || 0) + 1;
+  S.queues[id] = (S.queues[id] || Promise.resolve()).then(() => S.db.doc('decisions/' + id).set(body)).catch(e => banner('err', L.saveErr(esc(fid), esc(e && e.message || e)))).finally(() => { S.pending[fid]--; });
+}
+
+function renderFoot() {
+  const r = run(); const foot = $('foot');
+  if (!r || !S.findings.length || !S.db) { foot.hidden = true; return; }
+  foot.hidden = false;
+  const todo = S.findings.filter(f => !isDone(f) && (required(f) || needsReason(S.dec[f.fid]))), msg = $('footmsg'), btns = $('footbtns');
+  const optLeft = S.findings.filter(f => !required(f) && !isDone(f)).length;
+  if (r.status === 'taken') { msg.innerHTML = L.footTaken; btns.innerHTML = ''; return; }
+  if (r.status === 'submitted') {
+    msg.innerHTML = L.footDone;
+    btns.innerHTML = `<button class="btn ghost" id="reopen">${L.reopen}</button>`;
+    $('reopen').onclick = () => setStatus('open');
+    return;
+  }
+  if (S.confirm) {
+    msg.innerHTML = L.confirmQ;
+    btns.innerHTML = `<button class="btn ghost" id="no">${L.cancel}</button><button class="btn" id="yes">${L.yes}</button>`;
+    $('no').onclick = () => { S.confirm = false; renderFoot(); };
+    $('yes').onclick = () => { S.confirm = false; setStatus('submitted'); };
+    return;
+  }
+  const miss = todo.filter(f => needsReason(S.dec[f.fid])).length;
+  msg.innerHTML = todo.length ? L.left(todo.length, miss) : (optLeft ? L.allDoneOpt(optLeft) : L.allDone);
+  btns.innerHTML = `<button class="btn" id="submit"${todo.length ? ' disabled' : ''}>${L.finish}</button>`;
+  $('submit').onclick = () => { S.confirm = true; renderFoot(); };
+}
+
+async function setStatus(status) {
+  try {
+    for (const fid of Object.keys(S.timers)) { clearTimeout(S.timers[fid]); delete S.timers[fid]; persist(fid); }
+    await Promise.all(Object.values(S.queues));
+    await S.db.doc('runs/' + S.runKey).update({ status, ...(status === 'submitted' ? { submittedAt: new Date().toISOString() } : {}) });
+  } catch (e) { banner('err', L.statusErr(esc(e && e.message || e))); }
+}
+
+function selectRun(key) {
+  if (S.runKey === key) return;
+  S.unsubs.forEach(u => u()); S.unsubs = [];
+  S.runKey = key; S.findings = []; S.dec = {}; S.open.clear(); S.confirm = false;
+  renderMeta(); renderList(); renderFilters(); renderFoot();
+  const order = { UX: 0, 'UX-S': 1, UI: 2, 'UI-P': 3 };
+  S.unsubs.push(S.db.collection('findings').where('runKey', '==', key).onSnapshot(snap => {
+    S.findings = snap.docs.map(d => d.data()).sort((a, b) => (order[a.group] - order[b.group]) || (b.sev - a.sev) || String(a.fid).localeCompare(String(b.fid)));
+    renderList(); renderFilters(); renderFoot();
+  }, e => banner('err', L.loadErr + esc(e.message))));
+  S.unsubs.push(S.db.collection('decisions').where('runKey', '==', key).onSnapshot(snap => {
+    for (const d of snap.docs) { const v = d.data(); const ta = S.rows[v.fid] && S.rows[v.fid].querySelector('textarea'); const typing = ta && document.activeElement === ta; if ((S.pending[v.fid] || 0) > 0 || S.timers[v.fid]) continue; S.dec[v.fid] = typing ? { ...v, reason: S.dec[v.fid]?.reason ?? v.reason } : v; }
+    Object.keys(S.rows).forEach(paintRow); renderFilters(); renderFoot(); applyFilter();
+  }, e => banner('err', L.loadErr + esc(e.message))));
+}
+
+(async () => {
+  setLang(/^uk/i.test(navigator.language || '') ? 'uk' : 'en');
+  const db = window.claude ? await window.claude.use('db') : null;
+  S.db = db;
+  if (!db) { renderList(); return; }
+  db.collection('runs').onSnapshot(snap => {
+    S.runs = snap.docs.map(d => ({ key: d.id, ...d.data() })).sort((a, b) => runNum(b) - runNum(a));
+    if (!S.runs.length) { $('list').innerHTML = `<div class="empty">${L.noRuns}</div>`; return; }
+    // the latest run decides the page language
+    if (S.runs[0].lang && setLang(S.runs[0].lang)) { const k = S.runKey; S.runKey = null; if (k) { selectRun(k); } }
+    // a NEW review appeared (or the page just opened) → always show it, archive closed: a tab left open on an old review must not hide the new one
+    if (S.latest !== S.runs[0].key) { S.latest = S.runs[0].key; S.showArchive = false; selectRun(S.runs[0].key); }
+    else if (!S.runKey || !run()) selectRun(S.runs[0].key);
+    renderMeta(); Object.keys(S.rows).forEach(paintRow); renderFoot();
+  }, e => banner('err', L.loadErr + esc(e.message)));
+})();
+</script>

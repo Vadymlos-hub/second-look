@@ -1,0 +1,13 @@
+{
+  "name": "Second Look",
+  "id": "second-look-dev",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": ["http://localhost:8791", "ws://localhost:8791"],
+    "reasoning": "Talks only to the Second Look bridge on the designer's own computer (the AI design-audit pipeline and their Claude Code)."
+  }
+}
