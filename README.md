@@ -12,7 +12,7 @@ Nothing to pay for: the AI part is done by your own Claude Code with your subscr
 
 ## What it does
 
-- **Runs from the plugin.** Select 1–3 screens, press «Start run». Audit → triage → edits in a working copy → check →
+- **Runs from the plugin.** Select the screens (up to 3 per run on Claude Pro, up to 5 on Max — more would run into the subscription's usage limit mid-run), press «Start run». Audit → triage → edits in a working copy → check →
   merge into the original. Claude Code works in the background; the plugin shows what it is doing and calls you only
   for your decisions (triage, the result before the merge, a question it can't answer itself).
 - **Triage in the plugin.** Every finding with the problem, the proposal and «Show on the canvas» (and back).
