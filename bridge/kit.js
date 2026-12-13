@@ -17,12 +17,31 @@ class KitError extends Error {}
 function readJson(file, fallback) {
   try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch (e) { return fallback; }
 }
-// Through a temp file, so a reader never sees half a file.
-function writeJson(file, data) {
+// Through a temp file, so a reader never sees half a file. On Windows the old file is sometimes held for a moment by
+// another program (antivirus, the search indexer, Claude reading it): the rename then fails with EBUSY / EPERM /
+// EACCES. It is tried again a few times with a short pause; if the file stays held, it is written in place — the
+// designer's decision is never lost to a busy file (it once took several clicks to save one).
+const BUSY = new Set(["EBUSY", "EPERM", "EACCES"]);
+const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+function writeJson(file, data, { tries = 8, wait = 25 } = {}) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
+  const text = JSON.stringify(data, null, 2);
   const tmp = file + ".tmp";
-  fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
-  fs.renameSync(tmp, file);
+  fs.writeFileSync(tmp, text);
+  for (let i = 0; ; i++) {
+    try { fs.renameSync(tmp, file); return; }
+    catch (e) {
+      if (!BUSY.has(e.code)) throw e;
+      if (i >= tries - 1) break;
+      pause(wait * (i + 1));
+    }
+  }
+  // still held: write in place (short and whole), then tidy up the temp file
+  for (let i = 0; ; i++) {
+    try { fs.writeFileSync(file, text); break; }
+    catch (e) { if (!BUSY.has(e.code) || i >= tries - 1) { try { fs.unlinkSync(tmp); } catch (x) { /* gone */ } throw e; } pause(wait * (i + 1)); }
+  }
+  try { fs.unlinkSync(tmp); } catch (e) { /* held too — harmless, replaced next time */ }
 }
 
 function isKit(dir) {
