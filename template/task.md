@@ -38,4 +38,4 @@ The user's goal in this flow: ❓
 
 ## Constraints and context
 
-- ❓ (e.g. case study / real product, what we deliberately do not do, which screens are out of scope)
+- ❓ (e.g. what we deliberately do not do, which screens are out of scope)
