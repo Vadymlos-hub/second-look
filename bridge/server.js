@@ -23,7 +23,7 @@ const report = require("./report");
 const { createRunner, setLang: setRunnerLang } = require("./runner");
 const project = require("./project");
 
-const VERSION = "0.1.0";
+const VERSION = require("../package.json").version;
 const ROOT = path.resolve(__dirname, "..");
 // The pipeline that comes with Second Look (the package's «pipeline» folder) and where new projects go when
 // second-look.json says nothing else: «DocumentsSecond Look» — the installer asks and writes the designer's choice.
